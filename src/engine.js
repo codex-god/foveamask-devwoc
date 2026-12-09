@@ -4,23 +4,96 @@ const verbs = /^(am|is|are|was|were|be|been|being|has|have|had|do|does|did|can|c
 const functionWords = /^(a|an|the|this|that|these|those|its|their|our|your|my|some|every|each|no)$/i;
 const prep = /^(in|on|at|from|to|with|without|by|of|for|as|into|through|between|under|over|than)$/i;
 const connect = /^(and|or|but|yet|because|although|while|when|where|even|which|who)$/i;
+// Words a line should never end on: they lean on the next word ("when it / is cold", "such / as glucose").
+const leaning = /^(a|an|the|this|that|these|those|its|their|our|your|my|his|her|some|every|each|no|any|both|all|many|much|few|several|such|more|most|less|very|too|so|not|only|about|it|they|he|she|we|you|i|them|him|us|in|on|at|from|to|with|without|by|of|for|as|into|through|between|under|over|than|and|or|but|nor|yet|because|although|while|when|where|whether|if|which|who|whose|whom)$/i;
+const auxiliary = /^(am|is|are|was|were|be|been|being|has|have|had|do|does|did|can|could|may|might|must|shall|should|will|would)$/i;
 const count = (s) => (s.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) || []).length;
+const termOf = (token = '') => token.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+const MAX_WORDS = 8, MAX_CHARS = 48;
+const sentenceEnd = /[.!?][”’"')\]]*$/u;
+const width = tokens => tokens.join(' ').length;
+
+// How good a break is before tokens[k]: after a comma or before a connective or preposition is good; leaving
+// an article, pronoun or preposition at the end of a line is not. Lines near the balanced length score higher.
+function breakScore(tokens, k, target) {
+  const prev = tokens[k - 1], before = termOf(prev), next = termOf(tokens[k]);
+  let score = -0.35 * Math.abs(k - target);
+  if (/[,–—][”’"')\]]*$/u.test(prev)) score += 4;
+  if (connect.test(next)) score += 3;
+  else if (next === 'of') score -= 4;
+  else if (prep.test(next)) score += 2;
+  else if (verbs.test(next) && !verbs.test(before) && !prep.test(before)) score += 1.5;
+  else if (functionWords.test(next) && verbs.test(before)) score += 1;
+  if (leaning.test(before)) score -= 10;
+  else if (auxiliary.test(before)) score -= 3;
+  return score;
+}
+
+// One clause (a sentence, or the part before a semicolon or colon) into lines of at most MAX_WORDS words and
+// MAX_CHARS characters, never leaving fewer than three words for the last line when it can be helped.
+function splitClause(tokens, out) {
+  while (tokens.length > MAX_WORDS || (tokens.length > 1 && width(tokens) > MAX_CHARS)) {
+    const n = tokens.length, target = n / Math.ceil(Math.max(n / 7, width(tokens) / 42));
+    let best = -1, bestScore = -Infinity;
+    for (const floor of [3, 2, 1]) {
+      for (let k = floor; k <= Math.min(MAX_WORDS, n - floor); k++) {
+        if (width(tokens.slice(0, k)) > MAX_CHARS && k > 1) break;
+        const s = breakScore(tokens, k, target);
+        if (s > bestScore) { bestScore = s; best = k; }
+      }
+      if (best > 0) break;
+    }
+    if (best < 1) best = Math.min(MAX_WORDS, n - 1);
+    out.push(tokens.slice(0, best));
+    tokens = tokens.slice(best);
+  }
+  if (tokens.length) out.push(tokens);
+}
+
+// A short source line with no closing punctuation, between a finished sentence (or the start) and a line that
+// starts with a capital, is a heading: "Ecology 101", "Energy flows". It gets its own line instead of being run
+// into the first sentence below it. This matters for PDF text, where headings arrive as plain lines.
+function segments(paragraph) {
+  const rows = paragraph.split(/\n/u).map(r => r.trim()).filter(Boolean);
+  const out = [];
+  let run = [];
+  rows.forEach((row, i) => {
+    const prev = rows[i - 1], next = rows[i + 1];
+    const heading = rows.length > 1 && count(row) <= 7 && /^[\p{Lu}\p{N}]/u.test(row) && !/[.,;:!?–—-]$/u.test(row)
+      && !/[.!?]\s/u.test(row) && (!prev || /[.!?:]$/u.test(prev) || out.at(-1)?.heading) && (!next || /^[\p{Lu}\p{N}]/u.test(next));
+    if (heading) {
+      if (run.length) out.push({ text: run.join(' ') });
+      run = [];
+      out.push({ text: row, heading: true });
+    } else run.push(row);
+  });
+  if (run.length) out.push({ text: run.join(' ') });
+  return out;
+}
 
 export function phraseLines(input) {
   const lines = [];
+  const push = tokens => lines.push({ text: tokens.join(' '), words: count(tokens.join(' ')) });
   for (const paragraph of String(input ?? '').split(/\n\s*\n/u)) {
-    const tokens = paragraph.match(/\S+/gu) || [];
-    let line = [];
-    const flush = () => { if (line.length) lines.push({ text: line.join(' '), words: count(line.join(' ')) }); line = []; };
-    tokens.forEach((token, i) => {
-      const term = token.toLowerCase().replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
-      const prior = (tokens[i - 1] || '').toLowerCase();
-      const boundary = connect.test(term) || prep.test(term) || (verbs.test(term) && !verbs.test(prior) && !prep.test(prior)) || (functionWords.test(term) && verbs.test(prior));
-      if (line.length >= 5 && boundary) flush();
-      line.push(token);
-      if (/[.!?;:][”’"')\]]*$/u.test(token) || (line.length >= 5 && /,[”’"')\]]*$/u.test(token))) flush();
-    });
-    flush();
+    for (const segment of segments(paragraph)) {
+      const tokens = segment.text.match(/\S+/gu) || [];
+      const out = [];
+      let clause = [];
+      const close = () => {
+        if (!clause.length) return;
+        // A clause of one or two words joins the line before it when that line did not end a sentence and has room.
+        const last = out.at(-1);
+        if (clause.length <= 2 && last && !sentenceEnd.test(last.at(-1)) && last.length + clause.length <= MAX_WORDS && width([...last, ...clause]) <= MAX_CHARS) last.push(...clause);
+        else splitClause(clause, out);
+        clause = [];
+      };
+      for (const token of tokens) {
+        clause.push(token);
+        if (sentenceEnd.test(token) || (clause.length >= 3 && /[;:][”’"')\]]*$/u.test(token))) close();
+      }
+      close();
+      out.forEach(push);
+    }
   }
   return lines;
 }
