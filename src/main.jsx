@@ -102,8 +102,23 @@ function App() {
   const [tasks, setTasks] = useState({});
   const [saved, setSaved] = useState(0);
   const distance = estimate ?? manualDistance;
-  const lines = useMemo(() => phraseLines(text), [text]);
+  const [fit, setFit] = useState(Infinity);
+  const lines = useMemo(() => phraseLines(text, fit), [text, fit]);
   const [session, setSession] = useState(() => fresh(0, phraseLines(FIRST.text).length));
+  // When the lines are re-broken to fit a new width or spacing, keep the reader on the words they were reading.
+  const shown = useRef({ text, lines });
+  useEffect(() => {
+    const was = shown.current;
+    shown.current = { text, lines };
+    if (was.text !== text || was.lines === lines) return;
+    setSession(s => {
+      const word = was.lines.slice(0, s.active).reduce((a, l) => a + l.words, 0);
+      let i = 0, seen = 0;
+      while (i < lines.length - 1 && seen + lines[i].words <= word) seen += lines[i++].words;
+      return fresh(i, lines.length);
+    });
+    setLogDistance(null);
+  }, [text, lines]);
   const result = compute({ text, active: session.active, distance, lines });
   useSectionNav();
   useReveal();
@@ -236,7 +251,7 @@ function App() {
   return <>
     <section className="workspace" id="read" aria-label="Reader">
       <FirstRun {...tried} />
-      <ReadingSheet text={text} pageLabel={pageLabel} readings={READINGS} readingId={reading?.id ?? ''} pickReading={pickReading} lines={lines} result={result} typeface={typeface} setTypeface={setTypeface} title={title} source={source} move={move} restart={restart} canRestart={session.active !== 0 || session.start !== null} session={session} distance={distance} />
+      <ReadingSheet text={text} pageLabel={pageLabel} readings={READINGS} readingId={reading?.id ?? ''} pickReading={pickReading} lines={lines} result={result} typeface={typeface} setTypeface={setTypeface} title={title} source={source} move={move} restart={restart} canRestart={session.active !== 0 || session.start !== null} session={session} distance={distance} onFit={setFit} />
       <DistanceCard start={START_CM} distance={distance} estimate={estimate} changeDistance={changeDistance}
         camera={<FaceControls key={cameraKey} distance={manualDistance} setEstimate={setEstimate} move={move} lockDistance={() => restoreDistance(distance)} onStatus={onCamera} />} />
       <SpacingCard distance={distance} result={result} />

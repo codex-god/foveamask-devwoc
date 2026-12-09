@@ -30,14 +30,14 @@ function breakScore(tokens, k, target) {
 }
 
 // One clause (a sentence, or the part before a semicolon or colon) into lines of at most MAX_WORDS words and
-// MAX_CHARS characters, never leaving fewer than three words for the last line when it can be helped.
-function splitClause(tokens, out) {
-  while (tokens.length > MAX_WORDS || (tokens.length > 1 && width(tokens) > MAX_CHARS)) {
-    const n = tokens.length, target = n / Math.ceil(Math.max(n / 7, width(tokens) / 42));
+// cap characters, never leaving fewer than three words for the last line when it can be helped.
+function splitClause(tokens, out, cap) {
+  while (tokens.length > MAX_WORDS || (tokens.length > 1 && width(tokens) > cap)) {
+    const n = tokens.length, target = n / Math.ceil(Math.max(n / 7, width(tokens) / (cap * 0.875)));
     let best = -1, bestScore = -Infinity;
     for (const floor of [3, 2, 1]) {
       for (let k = floor; k <= Math.min(MAX_WORDS, n - floor); k++) {
-        if (width(tokens.slice(0, k)) > MAX_CHARS && k > 1) break;
+        if (width(tokens.slice(0, k)) > cap && k > 1) break;
         const s = breakScore(tokens, k, target);
         if (s > bestScore) { bestScore = s; best = k; }
       }
@@ -71,7 +71,10 @@ function segments(paragraph) {
   return out;
 }
 
-export function phraseLines(input) {
+// maxChars is how many characters fit across the reading window at the current type size and letter gap. Lines are
+// never longer than that (nor than MAX_CHARS), so a spaced line stays on one row on a phone or at a far distance.
+export function phraseLines(input, maxChars = MAX_CHARS) {
+  const cap = Math.max(12, Math.min(MAX_CHARS, Math.floor(maxChars) || MAX_CHARS));
   const lines = [];
   const push = tokens => lines.push({ text: tokens.join(' '), words: count(tokens.join(' ')) });
   for (const paragraph of String(input ?? '').split(/\n\s*\n/u)) {
@@ -83,8 +86,8 @@ export function phraseLines(input) {
         if (!clause.length) return;
         // A clause of one or two words joins the line before it when that line did not end a sentence and has room.
         const last = out.at(-1);
-        if (clause.length <= 2 && last && !sentenceEnd.test(last.at(-1)) && last.length + clause.length <= MAX_WORDS && width([...last, ...clause]) <= MAX_CHARS) last.push(...clause);
-        else splitClause(clause, out);
+        if (clause.length <= 2 && last && !sentenceEnd.test(last.at(-1)) && last.length + clause.length <= MAX_WORDS && width([...last, ...clause]) <= cap) last.push(...clause);
+        else splitClause(clause, out, cap);
         clause = [];
       };
       for (const token of tokens) {
@@ -96,6 +99,19 @@ export function phraseLines(input) {
     }
   }
   return lines;
+}
+
+// Characters that fit in a column of the given width: the mean advance of a sample of running text in the reading
+// font, plus the letter gap after every character, less a small margin for lines of wider words.
+const SAMPLE = 'the membrane is built from a phospholipid bilayer, and its tails avoid water';
+let ruler = null;
+export function fitChars(columnWidth, font, letterGap) {
+  if (!(columnWidth > 0) || typeof document === 'undefined') return MAX_CHARS;
+  ruler ??= document.createElement('canvas').getContext('2d');
+  if (!ruler) return MAX_CHARS;
+  ruler.font = font;
+  const advance = ruler.measureText(SAMPLE).width / SAMPLE.length + (letterGap || 0);
+  return advance > 0 ? Math.floor(columnWidth * 0.93 / advance) : MAX_CHARS;
 }
 
 export function compute({ text, distance = 55, active = 0, cmPerPixel = CM_PER_CSS_PX, lines = phraseLines(text) }) {

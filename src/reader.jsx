@@ -4,6 +4,7 @@ import { Part } from './part.jsx';
 import CommandButton from './parts/pk3-kokonut-command-button/components/kokonutui/command-button';
 import { Digits, Segmented } from './readout.jsx';
 import DwellStrip from './dwell.jsx';
+import { fitChars } from './engine.js';
 
 const pad2 = n => String(n).padStart(2, '0');
 const WINDOW = 36; // lines drawn either side of the focus; the rest are masked out anyway
@@ -26,7 +27,7 @@ export const TYPEFACES = [
 
 // The reading sheet: the whole passage on a page that moves under a fixed reading window. The line in focus sits
 // in the amber band at the same height on screen every time; its neighbours fade with distance.
-export default function ReadingSheet({ text, pageLabel, readings, readingId, pickReading, lines, result, typeface, setTypeface, title, source, move, restart, canRestart, session, distance }) {
+export default function ReadingSheet({ text, pageLabel, readings, readingId, pickReading, lines, result, typeface, setTypeface, title, source, move, restart, canRestart, session, distance, onFit }) {
   const [view, setView] = useState(startView);
   const original = view === 'original';
   // Read aloud: the browser's own voice reads the line in focus, whole, and stops when the line changes.
@@ -58,12 +59,30 @@ export default function ReadingSheet({ text, pageLabel, readings, readingId, pic
   }, [active]);
 
   useLayoutEffect(measure, [measure, lines, result.fontSize, result.letterGap, lineHeight, typeface]);
+  // How many characters fit across the text column at this type size and gap; the lines are broken to fit, so the
+  // focus line never wraps onto a second row.
+  // The estimate comes from the font's mean letter width; if a line of wide letters still wraps, the cap for this
+  // width and spacing drops below that line and stays there until the width or spacing changes.
+  const sheet = useRef(null);
+  const tight = useRef({ key: '', max: Infinity });
+  const fit = useCallback(() => {
+    const ol = sheet.current, tx = ol?.querySelector('.tx');
+    if (!ol || !tx || !onFit) return;
+    const css = getComputedStyle(ol);
+    const font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    const key = `${tx.clientWidth}|${font}|${result.letterGap}`;
+    if (tight.current.key !== key) tight.current = { key, max: Infinity };
+    const wrapped = [...ol.querySelectorAll('.tx')].filter(el => el.offsetHeight > lineHeight * 1.5 && el.textContent.includes(' ')).map(el => el.textContent.length);
+    if (wrapped.length) tight.current.max = Math.min(tight.current.max, Math.min(...wrapped) - 1);
+    onFit(Math.min(fitChars(tx.clientWidth, font, result.letterGap), tight.current.max));
+  }, [onFit, result.letterGap, lineHeight]);
+  useLayoutEffect(fit, [fit, lines, result.fontSize, typeface]);
   useEffect(() => {
-    const ro = new ResizeObserver(() => measure());
+    const ro = new ResizeObserver(() => { measure(); fit(); });
     if (viewport.current) ro.observe(viewport.current);
-    document.fonts?.ready.then(measure);
+    document.fonts?.ready.then(() => { measure(); fit(); });
     return () => ro.disconnect();
-  }, [measure]);
+  }, [measure, fit]);
 
   // The arrow keys drive the two line keys while the sheet is on screen and no other control wants them.
   const when = useCallback(event => {
@@ -154,7 +173,7 @@ export default function ReadingSheet({ text, pageLabel, readings, readingId, pic
 
     <div ref={viewport} className="viewport" id="result" data-view={view} data-result data-scrolled={geo.offset < TOP ? '' : undefined} tabIndex={0} aria-label="Reading canvas. The up and down arrow keys move between lines.">
       {n > 0 && <span className="band" data-pulse={active % 2 ? 'a' : 'b'} aria-hidden="true" style={{ transform: `translateY(${geo.anchor}px)`, height: geo.band }} />}
-      <ol className="lines" style={{ transform: `translateY(${geo.offset}px)`, fontFamily: family, fontSize: result.fontSize, letterSpacing: result.letterGap, lineHeight: `${lineHeight}px`, opacity: geo.ready ? 1 : 0 }} start={first + 1}>
+      <ol ref={sheet} className="lines" style={{ transform: `translateY(${geo.offset}px)`, fontFamily: family, fontSize: result.fontSize, letterSpacing: result.letterGap, lineHeight: `${lineHeight}px`, opacity: geo.ready ? 1 : 0 }} start={first + 1}>
         {lines.slice(first, last).map((line, k) => {
           const i = first + k;
           const d = Math.min(3, Math.abs(i - active));
