@@ -127,6 +127,27 @@ button:disabled { cursor: not-allowed; }
 
 /* ------------------------------------------------------------------ workspace (the first screen) */
 #app { flex: none; }
+/* first run: three steps across the top of the workspace */
+.workspace:has(> .first-run) { grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "tour tour tour" "dist spacing reading" "sheet sheet sheet"; }
+.first-run { grid-area: tour; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 7px 8px 7px 14px; border-radius: 16px; background: var(--brand-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 22%, transparent); animation: fr-in .5s var(--ease); }
+@keyframes fr-in { from { opacity: 0; transform: translateY(-6px); } }
+.first-run[data-complete] { background: var(--live-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--live) 30%, transparent); }
+.fr-count { display: flex; align-items: baseline; gap: 2px; margin: 0; font: 600 14px/1 var(--font); color: var(--brand-ink); white-space: nowrap; }
+.fr-count b { font-size: 18px; }
+.fr-count span { margin-left: 8px; font-weight: 500; color: var(--ink-3); }
+.fr-steps { display: flex; flex: 1 1 auto; gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.fr-steps li { display: flex; align-items: center; gap: 9px; flex: 1 1 0; min-width: 0; padding: 5px 12px 5px 5px; white-space: nowrap; border-radius: 11px; background: rgb(255 255 255 / .7); font: 500 14.5px/1.25 var(--font); color: var(--ink-2); transition: background .3s, color .3s; }
+.fr-steps li[data-done] { background: transparent; color: var(--ink-4); }
+.fr-steps li[data-done] .fr-body { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink-4) 60%, transparent); }
+.fr-tick { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--brand) 45%, transparent); font: 700 13px/1 var(--font); color: var(--brand-ink); transition: background .3s, transform .4s var(--spring); }
+.fr-steps li[data-done] .fr-tick { background: var(--live); box-shadow: none; color: #fff; transform: scale(1.06); }
+.fr-tick .i { width: 15px; height: 15px; stroke-width: 3; }
+.fr-body { overflow: hidden; text-overflow: ellipsis; }
+.fr-body kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); font: 600 13px/1 var(--font); }
+.fr-close { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-3); cursor: pointer; }
+.fr-close:hover { background: rgb(255 255 255 / .8); color: var(--ink); }
+.fr-close:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 50%, transparent); }
+.fr-close .i { width: 18px; height: 18px; }
 .workspace { display: grid; grid-template-columns: minmax(372px, 1.2fr) minmax(0, 1.3fr) minmax(220px, .8fr); grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: "dist spacing reading" "sheet sheet sheet"; gap: 18px; height: calc(100vh - var(--bar-h)); min-height: 660px; padding: 18px 28px 24px; }
 .card-distance { grid-area: dist; }
@@ -591,6 +612,7 @@ button:disabled { cursor: not-allowed; }
 }
 @media (max-width: 1180px) and (min-width: 861px) {
   .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "dist spacing" "reading reading" "sheet sheet"; grid-template-rows: auto auto minmax(520px, 1fr); height: auto; }
+  .workspace:has(> .first-run) { grid-template-areas: "tour tour" "dist spacing" "reading reading" "sheet sheet"; grid-template-rows: auto auto auto minmax(520px, 1fr); }
   .card-reading .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .method-grid, .text-grid, .log-body { grid-template-columns: minmax(0, 1fr); }
   .backup-grid { grid-template-columns: minmax(0, 1fr); }
@@ -647,6 +669,10 @@ button:disabled { cursor: not-allowed; }
   .caliper { display: none; }
   .sheet-foot { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px 12px 12px; }
   .controls { justify-content: space-between; flex-wrap: wrap; row-gap: 10px; }
+  .first-run { flex-wrap: wrap; align-items: flex-start; padding: 10px; gap: 8px; }
+  .fr-steps { flex: 1 1 100%; order: 3; flex-direction: column; gap: 6px; }
+  .fr-steps li { white-space: normal; }
+  .fr-close { margin-left: auto; width: 32px; height: 32px; }
   .listen { flex: 1 1 100%; justify-content: space-between; }
   .cmd-pair { flex: 1; }
   .cmd-pair > * { flex: 1; }

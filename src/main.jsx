@@ -9,6 +9,7 @@ import FaceControls from './face-controls.jsx';
 import Anatomy from './anatomy.jsx';
 import { CompareSection, TextSection } from './passage.jsx';
 import ReadingLog from './reading-log.jsx';
+import FirstRun from './tour.jsx';
 import RecoveryCopy from './recovery-copy.jsx';
 import { OPEN_PDF } from './pdf-import.jsx';
 import { StatusIsland } from './parts/status-island/status-island';
@@ -106,6 +107,14 @@ function App() {
   const result = compute({ text, active: session.active, distance, lines });
   useSectionNav();
   useReveal();
+  // First-run steps, each sticky once done: read a line, change the spacing, change the passage.
+  const [tried, setTried] = useState({ read: false, spaced: false, picked: false });
+  const didRead = session.start !== null || session.active > 0;
+  const didSpace = distance !== START_CM;
+  const didPick = !(origin.kind === 'reading' && origin.id === FIRST.id);
+  useEffect(() => {
+    setTried(t => (t.read || !didRead) && (t.spaced || !didSpace) && (t.picked || !didPick) ? t : { read: t.read || didRead, spaced: t.spaced || didSpace, picked: t.picked || didPick });
+  }, [didRead, didSpace, didPick]);
   useEffect(() => {
     const button = document.getElementById('open-pdf');
     const open = () => window.dispatchEvent(new CustomEvent(OPEN_PDF));
@@ -204,6 +213,7 @@ function App() {
 
   return <>
     <section className="workspace" id="read" aria-label="Reader">
+      <FirstRun {...tried} />
       <ReadingSheet text={text} pageLabel={pageLabel} readings={READINGS} readingId={reading?.id ?? ''} pickReading={pickReading} lines={lines} result={result} typeface={typeface} setTypeface={setTypeface} title={title} source={source} move={move} restart={restart} canRestart={session.active !== 0 || session.start !== null} session={session} distance={distance} />
       <DistanceCard start={START_CM} distance={distance} estimate={estimate} changeDistance={changeDistance}
         camera={<FaceControls key={cameraKey} distance={manualDistance} setEstimate={setEstimate} move={move} lockDistance={() => restoreDistance(distance)} onStatus={onCamera} />} />
