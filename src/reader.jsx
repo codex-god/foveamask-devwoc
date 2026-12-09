@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BookOpen, CaseSensitive, ChevronDown, FileText, ListOrdered, RotateCcw } from 'lucide-react';
+import { BookOpen, CaseSensitive, ChevronDown, FileText, ListOrdered, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { Part } from './part.jsx';
 import CommandButton from './parts/pk3-kokonut-command-button/components/kokonutui/command-button';
 import { Digits, Segmented } from './readout.jsx';
@@ -14,6 +14,8 @@ export const VIEWS = [
   { value: 'original', label: 'Original', title: 'The passage as a course page prints it (O)' },
   { value: 'mask', label: 'FoveaMask', title: 'One spaced line at a time (O)' }
 ];
+const SPEECH = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+const RATES = [0.8, 1, 1.2];
 const startView = () => new URLSearchParams(location.search).get('view') === 'original' ? 'original' : 'mask';
 
 export const TYPEFACES = [
@@ -27,6 +29,13 @@ export const TYPEFACES = [
 export default function ReadingSheet({ text, pageLabel, readings, readingId, pickReading, lines, result, typeface, setTypeface, title, source, move, restart, canRestart, session, distance }) {
   const [view, setView] = useState(startView);
   const original = view === 'original';
+  // Read aloud: the browser's own voice reads the line in focus, whole, and stops when the line changes.
+  const [listening, setListening] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [keepGoing, setKeepGoing] = useState(true);
+  const said = useRef(0);
+  const moveRef = useRef(move);
+  moveRef.current = move;
   const viewport = useRef(null);
   const items = useRef(new Map());
   const [geo, setGeo] = useState({ offset: TOP, anchor: TOP, band: 40, ready: false });
@@ -68,17 +77,43 @@ export default function ReadingSheet({ text, pageLabel, readings, readingId, pic
   // O flips between the printed page and the spaced view, as long as the reader is not typing.
   useEffect(() => {
     const onKey = event => {
-      if (event.key !== 'o' && event.key !== 'O') return;
+      const key = event.key.toLowerCase();
+      if (key !== 'o' && !(key === 'r' && SPEECH)) return;
       if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
       const t = event.target;
       if (t instanceof Element && t.closest('input,textarea,select,[contenteditable="true"]')) return;
-      setView(v => v === 'original' ? 'mask' : 'original');
+      if (key === 'o') setView(v => v === 'original' ? 'mask' : 'original');
+      else { setView('mask'); setListening(on => !on); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const n = lines.length;
+  const spoken = !original && n > 0 ? lines[Math.min(active, n - 1)].text : '';
+  useEffect(() => {
+    if (!SPEECH) return undefined;
+    const synth = window.speechSynthesis;
+    const id = ++said.current;
+    synth.cancel();
+    if (!listening || !spoken) return undefined;
+    // A short pause after cancel(): some browsers drop an utterance queued in the same tick.
+    const start = setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(spoken);
+      u.rate = rate;
+      u.lang = document.documentElement.lang || 'en';
+      u.onend = () => {
+        if (said.current !== id) return;
+        if (keepGoing && active < n - 1) moveRef.current(1);
+        else if (keepGoing) setListening(false);
+      };
+      u.onerror = event => { if (said.current === id && event.error !== 'interrupted' && event.error !== 'canceled') setListening(false); };
+      synth.speak(u);
+    }, 60);
+    return () => clearTimeout(start);
+  }, [listening, spoken, rate, keepGoing, active, n]);
+  useEffect(() => () => { if (SPEECH) { said.current++; window.speechSynthesis.cancel(); } }, []);
+  useEffect(() => { if (!SPEECH) document.getElementById('key-listen')?.setAttribute('hidden', ''); }, []);
   const paragraphs = String(text ?? '').split(/\n\s*\n/u).map(p => p.trim()).filter(Boolean);
   const position = n ? `Line ${active + 1} of ${n}` : 'Paste or open a passage to read.';
   const atEnd = !n || active >= n - 1;
@@ -146,6 +181,13 @@ export default function ReadingSheet({ text, pageLabel, readings, readingId, pic
           <CommandButton id="next-line" className="cmd cmd-next" data-beacon={waiting || undefined} shortcut="arrowdown" when={when} onClick={() => { if (original) setView('mask'); else move(1); }} disabled={atEnd && !original} aria-label={original ? 'Show the spaced view' : 'Next line'}>{original ? 'Read it spaced' : 'Next line'}</CommandButton>
         </Part>
         <button type="button" className="btn btn-ghost btn-icon" onClick={restart} disabled={!canRestart} title="Start the passage again and reset the timing"><RotateCcw className="i" aria-hidden="true" /><span>Restart</span></button>
+        {SPEECH && <div className="listen" role="group" aria-label="Read aloud">
+          <button type="button" className="btn listen-btn" aria-pressed={listening} disabled={!n} onClick={() => { setView('mask'); setListening(on => !on); }} title="Read the line in focus aloud (R)">
+            {listening ? <VolumeX className="i" aria-hidden="true" /> : <Volume2 className="i" aria-hidden="true" />}<span>{listening ? 'Stop' : 'Listen'}</span>
+          </button>
+          <button type="button" className="btn listen-rate" onClick={() => setRate(r => RATES[(RATES.indexOf(r) + 1) % RATES.length])} aria-label={`Speaking rate ${rate} times. Change it.`} title="Speaking rate"><span className="num">{rate}×</span></button>
+          <label className="listen-auto" title="Move to the next line when the voice finishes"><input type="checkbox" checked={keepGoing} onChange={event => setKeepGoing(event.target.checked)} /><span>Keep going</span></label>
+        </div>}
       </div>
       <DwellStrip lines={lines} session={session} />
     </footer>
