@@ -1,0 +1,24 @@
+{
+ "id": "status-island",
+ "title": "Status Island",
+ "author": "Kokonut UI",
+ "license": "MIT",
+ "listing_url": "https://github.com/kokonut-labs/kokonutui/blob/655ec61161aff87721e4c60c3cc4dc3329f3e80e/components/kokonutui/status-island.tsx",
+ "copied_from": "status-island/source",
+ "main": "status-island.tsx",
+ "import": "import StatusIslandDemo from \"./parts/status-island/status-island\";",
+ "credit": "21st.dev: status-island (Status Island by Kokonut UI, license MIT)",
+ "files": [
+  "demo.tsx",
+  "lib/utils.ts",
+  "status-island.tsx"
+ ],
+ "sha": {
+  "demo.tsx": "c0933210633e82714c178c683332f29b86de9417",
+  "lib/utils.ts": "05d004ef55fbb17789d48f14bae2ae0d28f7869a",
+  "status-island.tsx": "5451a75014214aeb890df84a552feaf585989319"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-08T01:31:22"
+}

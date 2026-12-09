@@ -1,0 +1,28 @@
+{
+ "id": "an3-status-button",
+ "title": "Status Button",
+ "author": "harimanok_",
+ "license": "MIT",
+ "listing_url": "https://github.com/codse/animata/blob/25c27e5a874c60a56dcc1609df3b2c4f5f8456f8/animata/button/status-button.tsx",
+ "copied_from": "an3-status-button/source",
+ "main": "animata/button/status-button.tsx",
+ "import": "import StatusButton from \"./parts/an3-status-button/animata/button/status-button\";",
+ "credit": "21st.dev: an3-status-button (Status Button by harimanok_, license MIT)",
+ "files": [
+  "animata/button/status-button.tsx",
+  "animata/text/text-animator-demo.css",
+  "lib/utils.ts",
+  "styles/globals.css",
+  "styles/storybook.css"
+ ],
+ "sha": {
+  "animata/button/status-button.tsx": "0131c84c7f78ad10ee91d9d9f4effbad8d20df62",
+  "animata/text/text-animator-demo.css": "2af31307c88962a73a045096818caad3c7a1fa27",
+  "lib/utils.ts": "97ad7d7db19e96719bc39d982ab5f0ee9d53a51e",
+  "styles/globals.css": "fa31f8de3df585fda24d5ab71b70ea59ad628051",
+  "styles/storybook.css": "c50a0049d8bbd65cc1f7e3021e6cd58fb3c41466"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-07T23:09:28"
+}

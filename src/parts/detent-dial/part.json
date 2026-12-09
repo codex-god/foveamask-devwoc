@@ -1,0 +1,24 @@
+{
+ "id": "detent-dial",
+ "title": "Detent Dial",
+ "author": "Kokonut UI",
+ "license": "MIT",
+ "listing_url": "https://github.com/kokonut-labs/kokonutui/blob/655ec61161aff87721e4c60c3cc4dc3329f3e80e/components/kokonutui/detent-dial.tsx",
+ "copied_from": "detent-dial/source",
+ "main": "detent-dial.tsx",
+ "import": "import DetentDial from \"./parts/detent-dial/detent-dial\";",
+ "credit": "21st.dev: detent-dial (Detent Dial by Kokonut UI, license MIT)",
+ "files": [
+  "demo.tsx",
+  "detent-dial.tsx",
+  "lib/utils.ts"
+ ],
+ "sha": {
+  "demo.tsx": "358dd06d43eabedcde7f4479db981d618a3d48f4",
+  "detent-dial.tsx": "0db529c4746344716a411cafaeff479327d434bd",
+  "lib/utils.ts": "05d004ef55fbb17789d48f14bae2ae0d28f7869a"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-08T01:31:16"
+}

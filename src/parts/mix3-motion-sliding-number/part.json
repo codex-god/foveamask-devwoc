@@ -1,0 +1,24 @@
+{
+ "id": "mix3-motion-sliding-number",
+ "title": "Sliding Number",
+ "author": "Motion Primitives",
+ "license": "MIT",
+ "listing_url": "https://github.com/ibelick/motion-primitives/blob/120f64f6ca60348e251f929e9c81f11ccbe45eda/components/core/sliding-number.tsx",
+ "copied_from": "mix3-motion-sliding-number/source",
+ "main": "components/core/sliding-number.tsx",
+ "import": "import { SlidingNumber } from \"./parts/mix3-motion-sliding-number/components/core/sliding-number\";",
+ "credit": "21st.dev: mix3-motion-sliding-number (Sliding Number by Motion Primitives, license MIT)",
+ "files": [
+  "app/docs/sliding-number/clock.tsx",
+  "author-global.css",
+  "components/core/sliding-number.tsx"
+ ],
+ "sha": {
+  "app/docs/sliding-number/clock.tsx": "c5f9f0b980c86b1b76e57f62f4de66f8ac32b983",
+  "author-global.css": "1bf2a12c9f67774c0056eb7299f5d74ecf012a2c",
+  "components/core/sliding-number.tsx": "f990973cc2cf3d1fb658de6bef43a3a779eabd66"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-08T01:31:18"
+}

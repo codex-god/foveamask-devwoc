@@ -1,0 +1,24 @@
+{
+ "id": "awm-ns-tabs-slack-cable",
+ "title": "awm-ns-tabs-slack-cable",
+ "author": "nikolas-sapa",
+ "license": "MIT (source repository)",
+ "listing_url": "https://21st.dev/@nikolas-sapa/components/tabs-slack-cable",
+ "copied_from": "awm-ns-tabs-slack-cable/source",
+ "main": "registry/core/tabs-slack-cable/component.tsx",
+ "import": "import { SlackRail } from \"./parts/awm-ns-tabs-slack-cable/registry/core/tabs-slack-cable/component\";",
+ "credit": "21st.dev: awm-ns-tabs-slack-cable (awm-ns-tabs-slack-cable by nikolas-sapa, license MIT (source repository))",
+ "files": [
+  "globals.css",
+  "registry/core/tabs-slack-cable/component.tsx",
+  "registry/core/tabs-slack-cable/demo.tsx"
+ ],
+ "sha": {
+  "globals.css": "c917e129ee69299e3f7904c0540741889eb2c152",
+  "registry/core/tabs-slack-cable/component.tsx": "7277299e1662e434316b829223da5544587f1f55",
+  "registry/core/tabs-slack-cable/demo.tsx": "8b7cbee7c1a0b824c46e88f7c6c9292071c383b4"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-07T23:26:45"
+}

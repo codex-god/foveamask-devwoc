@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FoveaMask: read one spaced line at a time</title>
+<meta name="description" content="A reading tool for students with dyslexia. It lets you read course text one line at a time, its neighbours dimmed, with letter and line spacing set from how far you sit from the screen.">
+<meta name="theme-color" content="#0e1023">
+<link rel="preload" href="fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-600.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Geist"; src: url(fonts/geist-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Geist"; src: url(fonts/geist-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Geist"; src: url(fonts/geist-600.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrains-mono-400.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url(fonts/newsreader-var.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+:root {
+  /* FoveaMask brand: a violet product colour, an amber reading band, a navy shell */
+  --bg: #f3f4f9; --surface: #ffffff; --surface-2: #f7f8fc; --sheet: #fffdf7;
+  --line: #e2e5ef; --line-2: #eceef5;
+  --ink: #0f1222; --ink-2: #30364f; --ink-3: #555b78; --ink-4: #71768f;
+  --brand: #5b4cf0; --brand-2: #4936dc; --brand-3: #8b7fff; --brand-soft: #efedff; --brand-ink: #3a2cc0;
+  --band: #ffe9a3; --band-edge: #efc23f; --band-ink: #634800;
+  --live: #10a760; --live-soft: #dcf7e8; --warn: #e48a07; --danger: #d9363e; --danger-soft: #fdecec;
+  --side: #0e1023; --side-2: #181b36; --side-line: rgb(255 255 255 / .08); --side-ink: #eceefa; --side-muted: #a3a7c7;
+  --font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --serif-read: "Newsreader", Georgia, serif;
+  --sans: var(--font); --read: var(--font);
+  --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --side-w: 256px; --bar-h: 76px;
+  /* the names the licensed parts read */
+  --background: var(--bg); --foreground: var(--ink); --primary: var(--brand); --primary-foreground: #fff;
+  --muted: var(--surface-2); --muted-foreground: var(--ink-3); --card: var(--surface); --accent: var(--brand-soft);
+  --border: var(--line); --ring: var(--brand); --radius: 14px;
+}
+html { background: var(--bg); color: var(--ink); font-family: var(--font); }
+body { margin: 0; }
+</style>
+<link rel="stylesheet" href="app.bundle.css">
+</head>
+<body>
+<a class="skip" href="#read">Skip to the reader</a>
+<div class="shell">
+  <header class="appbar" id="top">
+    <div class="appbar-title">
+      <span class="tile tile-brand"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="1"/><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"/></svg></span>
+      <div>
+        <p class="appbar-h">Read course text one line at a time</p>
+        <p class="appbar-sub">A reading tool that helps students with dyslexia. Every gap is sized for how far you sit.</p>
+      </div>
+    </div>
+    <div class="appbar-actions">
+      <div id="status-slot" class="status-slot"></div>
+      <button type="button" class="btn btn-primary btn-open" id="open-pdf"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/></svg><span>Open a PDF</span></button>
+    </div>
+  </header>
+
+  <aside class="sidebar" aria-label="FoveaMask">
+    <div class="side-brand">
+      <a class="brand" href="#read" aria-label="FoveaMask, back to the reader">
+        <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+          <defs><linearGradient id="fm-logo" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9284ff"/><stop offset="1" stop-color="#4a36e8"/></linearGradient></defs>
+          <rect width="36" height="36" rx="10" fill="url(#fm-logo)"/>
+          <rect x="8" y="9.6" width="16" height="2.6" rx="1.3" fill="#fff" opacity=".42"/>
+          <rect x="5.6" y="15.8" width="24.8" height="4.4" rx="2.2" fill="#ffd66b"/>
+          <circle cx="11.4" cy="18" r="1.7" fill="#4a36e8"/>
+          <rect x="8" y="23.8" width="13" height="2.6" rx="1.3" fill="#fff" opacity=".42"/>
+        </svg>
+        <h1 class="wordmark">Fovea<span>Mask</span></h1>
+      </a>
+    </div>
+    <nav class="side-nav" aria-label="Sections">
+      <p class="side-label" id="nav-label">Workspace</p>
+      <a href="#read" data-nav="read" aria-current="true"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M16 13h2"/><path d="M16 9h2"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/><path d="M6 13h2"/><path d="M6 9h2"/></svg><span>Reader</span><span class="nav-badge" id="badge-read"></span></a>
+      <a href="#method" data-nav="method"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/></svg><span>How it works</span></a>
+      <a href="#text" data-nav="text"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>Your text</span><span class="nav-badge" id="badge-text"></span></a>
+      <a href="#compare" data-nav="compare"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg><span>Mask on and off</span></a>
+      <a href="#sessions" data-nav="sessions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Sessions</span><span class="nav-badge" id="badge-sessions"></span></a>
+      <a href="#credits" data-nav="credits"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></svg><span>Credits</span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="side-card">
+        <p class="side-card-h"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></svg>Keyboard</p>
+        <p class="keys"><kbd>↑</kbd><kbd>↓</kbd><span>move lines</span></p>
+        <p class="keys"><kbd>←</kbd><kbd>→</kbd><span>turn the dial</span></p>
+      </div>
+      <p class="side-private"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>Runs in your browser. Text, PDFs and camera video stay on this device.</span></p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="app"></div>
+
+    <section id="method" class="section" aria-labelledby="method-title">
+      <header class="section-head">
+        <span class="tile tile-lg"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/></svg></span>
+        <div>
+          <p class="eyebrow">How it works</p>
+          <h2 id="method-title">How the spacing is set</h2>
+        </div>
+      </header>
+      <div class="method-grid">
+        <div class="card method-copy">
+          <p>FoveaMask follows <a href="https://en.wikipedia.org/wiki/Crowding#Bouma.27s_law">Bouma’s law</a> of visual crowding: a letter is hard to pick out when its neighbours sit closer than about half its distance from the point you are looking at. We assume letters 0.4° and lines 2° from that point, take half of each, and turn the angles into pixels from your viewing distance at 96 CSS pixels to the inch. Type is set at 0.58° and never below 16 px. Lines break at punctuation, or where a new phrase starts once a line holds five words. The camera option runs MediaPipe Face Landmarker on this device and reads distance from the change in iris separation after you calibrate. Pace counts words advanced after your first forward move, and backward moves are counted apart.</p>
+          <div id="angle-slot" class="angle-slot"></div>
+        </div>
+        <dl class="constants">
+          <div class="const"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/></svg></span><dt>Letter gap</dt><dd>0.2°, 12′</dd><dd class="const-live" id="live-gap"></dd></div>
+          <div class="const"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="m8 18 4 4 4-4"/><path d="m8 6 4-4 4 4"/></svg></span><dt>Line pitch</dt><dd>1°, 60′</dd><dd class="const-live" id="live-pitch"></dd></div>
+          <div class="const"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></svg></span><dt>Type size</dt><dd>0.58°, 16 px floor</dd><dd class="const-live" id="live-type"></dd></div>
+          <div class="const"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></span><dt>Screen scale</dt><dd>96 px to the inch</dd><dd class="const-live">1 cm is 37.8 px</dd></div>
+          <div class="const"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></span><dt>Focus line</dt><dd>full strength</dd><dd class="const-live" id="live-focus"></dd></div>
+          <div class="const"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></span><dt>Neighbours</dt><dd>36, 23, 15 percent</dd><dd class="const-live">1, 2, 3+ lines away</dd></div>
+        </dl>
+      </div>
+      <div class="card figure-card"><div id="anatomy"></div></div>
+    </section>
+
+    <div id="reading-tools"></div>
+
+    <footer class="section credits" id="credits" aria-labelledby="credits-title">
+      <header class="section-head">
+        <span class="tile tile-lg"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></svg></span>
+        <div>
+          <p class="eyebrow">Credits</p>
+          <h2 id="credits-title">Built with open parts</h2>
+        </div>
+      </header>
+      <div class="card credits-card">
+        <ul>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: pk3-kokonut-command-button (Command Button by Kokonut UI, license MIT): the Back and Next line keys</span></li>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: detent-dial (Detent Dial by Kokonut UI, license MIT): the viewing distance dial</span></li>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: mix3-motion-sliding-number (Sliding Number by Motion Primitives, license MIT): the rolling line counter</span></li>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: awa-vitrine-iris-shutter-button (Iris Shutter by Hamza Al-Bulushi, Vitrine, license MIT): the camera button</span></li>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: status-island (Status Island by Kokonut UI, license MIT): the status pill</span></li>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: awa-vitrine-annotated-plate (Annotated Plate by Hamza Al-Bulushi, Vitrine, license MIT): figure 1</span></li>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: mix3-motion-image-comparison (Image Comparison by Motion Primitives, license MIT): the mask comparison</span></li>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: pk3-kokonut-hold-button (Hold Button by Kokonut UI, license MIT): hold to clear the log</span></li>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: awm-ac-file-upload (File Upload by Manu Arora, Aceternity UI, license MIT): the PDF drop field</span></li>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: an3-status-button (Status Button by harimanok_, animata, license MIT): the sheet download</span></li>
+          <li><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>21st.dev: awm-ns-tabs-slack-cable (Tabs Slack Cable by nikolas-sapa, license MIT): the session log tabs</span></li>
+        </ul>
+        <p>Icons: Lucide, ISC license. Type: Geist, Newsreader and JetBrains Mono, each under the SIL Open Font License 1.1, bundled with the page (<a href="fonts/FONTS-LICENSE.txt">notices</a>). Face tracking: Google MediaPipe Face Landmarker, Apache 2.0, bundled under vendor/mediapipe and run on this device. The bundled passage paraphrases <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3070834/">Whitney and Levi (2011), Visual crowding</a>.</p>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Sections">
+  <a href="#read"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M16 13h2"/><path d="M16 9h2"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/><path d="M6 13h2"/><path d="M6 9h2"/></svg><span>Reader</span></a>
+  <a href="#method"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/></svg><span>Method</span></a>
+  <a href="#text"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span>Text</span></a>
+  <a href="#sessions"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Sessions</span></a>
+</nav>
+
+<script src="antilag.js" defer></script>
+<script src="relay.js" defer></script>
+<script src="app.bundle.js" defer></script>
+</body>
+</html>

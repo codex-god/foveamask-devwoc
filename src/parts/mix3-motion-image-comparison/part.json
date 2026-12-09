@@ -1,0 +1,26 @@
+{
+ "id": "mix3-motion-image-comparison",
+ "title": "Image Comparison",
+ "author": "Motion Primitives",
+ "license": "MIT",
+ "listing_url": "https://github.com/ibelick/motion-primitives/blob/120f64f6ca60348e251f929e9c81f11ccbe45eda/components/core/image-comparison.tsx",
+ "copied_from": "mix3-motion-image-comparison/source",
+ "main": "components/core/image-comparison.tsx",
+ "import": "import { ImageComparison, ImageComparisonImage, ImageComparisonSlider } from \"./parts/mix3-motion-image-comparison/components/core/image-comparison\";",
+ "credit": "21st.dev: mix3-motion-image-comparison (Image Comparison by Motion Primitives, license MIT)",
+ "files": [
+  "app/docs/image-comparison/image-comparison-basic.tsx",
+  "author-global.css",
+  "components/core/image-comparison.tsx",
+  "lib/utils.ts"
+ ],
+ "sha": {
+  "app/docs/image-comparison/image-comparison-basic.tsx": "c1d2c4933ae01be11b7e67071ddd4dea11c2deef",
+  "author-global.css": "1bf2a12c9f67774c0056eb7299f5d74ecf012a2c",
+  "components/core/image-comparison.tsx": "65f5b9ebcc251480e64715cd3674c7bd8ded121f",
+  "lib/utils.ts": "6cc17cb86d98d9c0ee832fc201821c7c3afc5da6"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-08T01:31:26"
+}

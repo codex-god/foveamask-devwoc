@@ -1,0 +1,33 @@
+/* Tailwind CSS v4 input. Only index.html and src/ are scanned for class names. */
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@source "../index.html";
+@source "../src";
+
+/* The colour and radius names the components' Tailwind classes use (bg-background, text-muted-foreground,
+   border-border). The defaults sit in a CSS layer, so the page's own :root values, written outside a layer,
+   replace them. */
+@custom-variant dark (&:is(.dark *));
+@theme inline {
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive); --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px);
+}
+@layer base {
+  :root {
+    --background: #ffffff; --foreground: #16181d; --card: #ffffff; --card-foreground: #16181d;
+    --popover: #ffffff; --popover-foreground: #16181d; --primary: #16181d; --primary-foreground: #fafafa;
+    --secondary: #f1f2f4; --secondary-foreground: #16181d; --muted: #f1f2f4; --muted-foreground: #6b7280;
+    --accent: #f1f2f4; --accent-foreground: #16181d; --destructive: #c62828; --destructive-foreground: #ffffff;
+    --border: #e3e5e8; --input: #e3e5e8; --ring: #9aa1ab; --radius: 0.625rem;
+  }
+  * { border-color: var(--border); }
+}

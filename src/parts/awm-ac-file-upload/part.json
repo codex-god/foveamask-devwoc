@@ -1,0 +1,24 @@
+{
+ "id": "awm-ac-file-upload",
+ "title": "awm-ac-file-upload",
+ "author": "",
+ "license": "mit",
+ "listing_url": "",
+ "copied_from": "awm-ac-file-upload/source",
+ "main": "components/file-upload-demo.tsx",
+ "import": "import FileUploadDemo from \"./parts/awm-ac-file-upload/components/file-upload-demo\";",
+ "credit": "21st.dev: awm-ac-file-upload (awm-ac-file-upload by unknown, license mit)",
+ "files": [
+  "components/file-upload-demo.tsx",
+  "components/ui/file-upload.tsx",
+  "lib/utils.ts"
+ ],
+ "sha": {
+  "components/file-upload-demo.tsx": "2e34c6e0695fcaa6b17473bce6e72e7842ca5762",
+  "components/ui/file-upload.tsx": "8c728802400f7789d39d0af94cb12f8151fb0a8f",
+  "lib/utils.ts": "af905a69cb4d46c2d99f78995482eebffe3052d9"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-07T23:17:29"
+}

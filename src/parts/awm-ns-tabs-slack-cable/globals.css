@@ -1,0 +1,431 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* `html.native-cursor` — the visitor turned the replacement cursor off
+   (lib/cursor.ts). Shaped exactly like the dark variant above so the
+   CursorToggle icon swap is the same pure-CSS, already-correct-on-first-paint
+   trick ThemeToggle's sun/moon uses, rather than a client-side correction. */
+@custom-variant native-cursor (&:where(.native-cursor, .native-cursor *));
+
+:root {
+  /* Tells the UA the document's theme so native chrome — page scrollbar, the
+     <select> dropdown panel, range tracks, autofill backgrounds — follows it.
+     Dark mode here is a `.dark` class, so without this the UA would keep
+     painting light-mode widgets on a #0a0a0a page. */
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #171717;
+  --surface: #fafafa;
+  --border: #ebebeb;
+  /* Boundary for anything a visitor can OPERATE — the border that is the
+     only thing saying "this is a control".
+
+     WCAG 1.4.11 wants 3.0:1 for that, and `--border` does not come close:
+     #ebebeb is 1.19:1 on the page and 1.14:1 on --surface, #2e2e2e is 1.46:1
+     and 1.32:1 in dark. Neither does the fill help — --surface against
+     --background is about 1.1:1 — so on a search input or a bordered button
+     nothing identifies the control at all.
+
+     Deliberately a SECOND token rather than a louder `--border`. 1.4.11
+     exempts purely decorative edges, and most uses here are decorative: 1px
+     rules, card outlines, the preview dot grid, and 1318 uses inside
+     registry/ components. Raising `--border` would pass the criterion by
+     restyling the entire product.
+
+     #919191 is the lowest-contrast grey clearing 3.0:1 against BOTH
+     --background and --surface in light (3.15:1 / 3.02:1); #646464 does the
+     same in dark (3.35:1 / 3.03:1). Picked as a minimum rather than a round
+     number so the visual jump from --border is as small as the criterion
+     allows. */
+  --border-control: #919191;
+  /* #8f8f8f is the dark-mode muted (6.1:1 on #0a0a0a) but only ~3.2:1 on
+     white — fails AA for the small text it's used on everywhere (card
+     descriptions, footer, eyebrow). #4d4d4d clears 4.5:1 (8.45:1 on white). */
+  --ns-muted: #4d4d4d;
+  --ns-accent: #006bff;
+  --ns-accent-hover: #0059d1;
+  /* Semantic status red — several components reference var(--error) with this
+     same hex as fallback; defining it here makes it a real themed token. */
+  --error: #ea001d;
+  /* Semantic status green / amber — status-only, never brand accents. Defined
+     as real tokens so status badges stop hardcoding the hex. Like --ns-muted
+     these are tuned per theme: #47a447 is only 3.15:1 on white and #f5a623
+     just 2.03:1, both far under AA for the small status text they carry. The
+     darker pair below clears 4.5:1 on white; the original values live in
+     .dark, where they read 6.29:1 / 9.77:1 on #0a0a0a. */
+  --success: #2d7a2d;
+  --warning: #7a5200;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --surface: #171717;
+  --border: #2e2e2e;
+  /* See the :root note. 3.35:1 on --background, 3.03:1 on --surface. */
+  --border-control: #646464;
+  --ns-muted: #8f8f8f;
+  /* #ea001d is only 4.26:1 on #0a0a0a and 3.86:1 on --surface — under AA for
+     the small error text every form renders. #ff6369 clears it (6.83:1 /
+     6.18:1). Success/amber keep their original values here, where they pass. */
+  --error: #ff6369;
+  --success: #47a447;
+  --warning: #f5a623;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-border-control: var(--border-control);
+  --color-ns-muted: var(--ns-muted);
+  --color-ns-accent: var(--ns-accent);
+  --color-ns-accent-hover: var(--ns-accent-hover);
+
+  /* Literal family names — @theme inline resolves at parse time. The geist
+     npm package registers "GeistSans"/"GeistMono" (verified via document.fonts).
+     `ui-rounded` leads: it resolves to SF Rounded on Apple platforms and to
+     nothing anywhere else, so non-Apple falls through to GeistSans and keeps
+     the loaded webfont rather than dropping to a system default. "Arial
+     Rounded MT Bold" is deliberately NOT in this stack — it ships bold-only,
+     so on any machine that has it every weight below 700 would render bold. */
+  --font-sans: ui-rounded, "GeistSans", "GeistSans Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "GeistMono", "GeistMono Fallback", ui-monospace, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+/* Smooth cursor — ported from the portfolio's globals.css. Fill/stroke are
+   theme tokens instead of the portfolio's fixed ink/white pair, since ns-ui
+   (unlike the portfolio) has a dark mode: --foreground/--background flip
+   together with .dark, so the cursor keeps the same ink-on-light-outline
+   contrast in both themes. */
+:root {
+  --cursor-fill: var(--foreground);
+  --cursor-stroke: var(--background);
+}
+
+/* Hide the native cursor only where we actually draw a replacement, and only
+   in the top-level document — smooth-cursor.tsx never adds this class inside
+   an iframe (see its window.self !== window.top guard), so this rule never
+   fires inside an embedded component's own document, and the native cursor
+   stays visible and usable there.
+
+   `html:not(.native-cursor)` is the visitor's off switch, and it has to live
+   on the rule that hides the cursor rather than on one that restores it: a
+   `cursor: auto` override would also outrank every `cursor-pointer` on the
+   page (same specificity problem documented in smooth-cursor.tsx's hit test),
+   leaving links with a plain arrow. Conditioning the hide instead means the
+   native cursor is never taken away in the first place — including for the
+   frames before hydration, which is the whole point of the <head> script in
+   lib/cursor.ts. */
+@media (hover: hover) and (pointer: fine) {
+  html:not(.native-cursor) body.smooth-cursor-active,
+  html:not(.native-cursor) body.smooth-cursor-active * {
+    cursor: none;
+  }
+}
+
+/* Belt and braces for the same first-frame guarantee: the component keeps
+   rendering its markup (it must stay mounted to watch for the preference
+   changing back), so this is what keeps it from being painted meanwhile. */
+html.native-cursor .smooth-cursor {
+  display: none;
+}
+
+/* CursorToggle appears only where there is a custom cursor to switch off —
+   this repeats smooth-cursor.tsx's own three bail-out conditions (fine
+   pointer, real hover, no reduced-motion preference) rather than offering a
+   touch or reduced-motion visitor a switch that controls nothing. CSS-only
+   for the same reason `.sidebar-restore` below is: a media query cannot be
+   read during SSR, and a JS-gated control would either flash in or need a
+   mounted flag to avoid a hydration mismatch. The button carries no `display`
+   utility of its own, so this rule owns it outright. */
+.cursor-toggle {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cursor-toggle {
+    display: inline-flex;
+  }
+}
+
+.smooth-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.smooth-cursor[data-visible="true"] {
+  opacity: 1;
+}
+
+.smooth-cursor-arrow,
+.smooth-cursor-hand {
+  display: block;
+  transition: opacity 120ms ease-out, scale 140ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+/* Pin the arrow's drawn TIP to the hotspot, the same correction the hand
+   below has always had. The tip is the path's apex at viewBox (25, 11) in a
+   50x54 box rendered at 25x27 — a uniform 0.5 scale, so (12.5px, 5.5px) from
+   the element's corner, which is the point `translate3d` puts on the pointer.
+   Unoffset, the arrow was drawn down-right of where clicks actually land, and
+   swapping to the (correctly pinned) hand on a link visibly jumped the glyph
+   ~12px. `transform-origin` moves to that same apex so rotation swings the
+   body behind a tip that stays put, rather than orbiting the tip around the
+   SVG's centre — which is what makes the lerp-free position in
+   smooth-cursor.tsx read as "the cursor is exactly here". */
+.smooth-cursor-arrow {
+  position: absolute;
+  top: -5.5px;
+  left: -12.5px;
+  transform-origin: 12.5px 5.5px;
+}
+
+/* Hand replaces arrow over clickables; the arrow keeps its steering rotation,
+   so they stack instead of swapping nodes. */
+/* Offset so the fingertip, not the SVG corner, sits on the pointer. */
+.smooth-cursor-hand {
+  position: absolute;
+  top: -2px;
+  left: -11px;
+  opacity: 0;
+}
+
+.smooth-cursor[data-hand="true"] .smooth-cursor-arrow {
+  opacity: 0;
+}
+
+.smooth-cursor[data-hand="true"] .smooth-cursor-hand {
+  opacity: 1;
+}
+
+.smooth-cursor[data-down="true"] .smooth-cursor-hand,
+.smooth-cursor[data-down="true"] .smooth-cursor-arrow {
+  scale: 0.82;
+}
+
+/* Sidebar hairline trace — a single soft accent band drifting down the nav's
+   right border, looping. transform + opacity only (compositor, never
+   layout/paint-heavy), so it costs nothing on the main thread; the element
+   itself is dropped under prefers-reduced-motion (site-shell.tsx), not just
+   frozen mid-animation. */
+@keyframes nav-trace {
+  0% {
+    transform: translateY(-6rem);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh);
+    opacity: 0;
+  }
+}
+
+/* Same trace family, on the two search inputs (sidebar's "Filter sidebar",
+   catalog's "Search catalog") — a light chasing the input's own border
+   instead of drifting one edge, since a small field has no single hairline
+   worth singling out the way the sidebar's right border does.
+   `transform: rotate` on the ring itself was the first idea and the wrong
+   one: rotating a rounded-rect frame visibly tilts its corners every frame.
+   Sweeping the conic-gradient's start angle instead keeps the ring's shape
+   completely still — only the highlight travels — and it's still a
+   pure-CSS, no-JS animation (paint/compositor work, never main-thread
+   script), so it costs nothing against the homepage's TBT budget. Masked to
+   a 1px ring with the padding + mask-composite:exclude trick, same
+   thickness as the input's own border. */
+@property --search-trace-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes search-trace {
+  to {
+    --search-trace-angle: 360deg;
+  }
+}
+
+.search-trace {
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--search-trace-angle),
+    transparent 0%,
+    color-mix(in srgb, var(--ns-accent) 70%, transparent) 6%,
+    transparent 16%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: search-trace 5.5s linear infinite;
+}
+
+/* The focus ring reads as the field's own state, not something this trace
+   should compete with — hide the trace the moment :focus-visible lands
+   rather than layering a second glow on top of it. Two selectors: an
+   `<input>` field carries `.search-trace-field` on a wrapper AROUND the
+   focusable element (:has() catches that descendant), but the ⌘K trigger
+   is itself the focusable `<button>` — :has() only matches descendants, not
+   self, so that one needs the bare :focus-visible form too. */
+.search-trace-field:has(:focus-visible) .search-trace,
+.search-trace-field:focus-visible .search-trace {
+  opacity: 0;
+}
+
+/* Desktop sidebar collapse. `html.sidebar-hidden` is set by the no-flash
+   script (lib/sidebar.ts) before hydration, so a returning visitor who
+   collapsed the sidebar never sees it flash open. Scoped to the same
+   1024px `lg` breakpoint Tailwind's `lg:` utilities use everywhere else in
+   the shell — collapsing is a desktop-only affordance; the mobile drawer
+   (its own toggle, unrelated state) is untouched below it.
+
+   `.sidebar-restore` (the rail button that brings the sidebar back) is
+   hidden by default and only shown in this same collapsed+desktop
+   condition — never at any other combination, so it can't duplicate or
+   collide with the mobile drawer's own hamburger toggle.
+
+   Plain `display: none`, no transition: #site-nav is a flex sibling of the
+   content column, so removing it from flow is what lets the content reflow
+   into the freed space, and skipping an animated width/margin here is what
+   keeps this at zero main-thread cost instead of animating layout on every
+   toggle. */
+.sidebar-restore {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  html.sidebar-hidden #site-nav {
+    display: none;
+  }
+
+  /* `display: none` alone is not enough once the shell is a grid: the track
+     is declared on the parent, so it keeps its 17rem whether or not a child
+     occupies it, leaving 272px of dead column. Zeroing the track is what
+     lets the content reflow into the freed space — and zeroing rather than
+     removing is deliberate, so the collapsed state reserves nothing (the
+     trap docs/perf-goal.md section 9 documents).
+
+     This rule is the whole point of the collapsed state working, and a stale
+     `.next` once dropped it from the built CSS while keeping the two
+     `display` rules around it, which looks exactly like the fix not working.
+     If the collapsed sidebar leaves a gap, check the served CSS contains
+     this declaration before changing anything here. */
+  html.sidebar-hidden #site-shell {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+
+  html.sidebar-hidden .sidebar-restore {
+    display: flex;
+  }
+}
+
+/* Homepage catalog gate. `html.catalog-filtered`/`html.catalog-sorted` are
+   set by the no-flash script (lib/catalog-gate.ts) before hydration, from the
+   same URL a returning or shared-link visitor arrived on — so the blocks
+   that only belong to the unfiltered, Featured-first view are never painted
+   in the first place, instead of being painted then removed once React
+   corrects its state (the source of this repo's worst measured CLS).
+   `.catalog-gate-hide` covers the Featured rail and the "All components"
+   heading (app/_components/showcase.tsx) — both hidden whenever a filter is
+   active OR the sort was changed. `.catalog-gate-clear` is CatalogControls'
+   "Clear" button, which only ever appears for an actual filter, not a bare
+   sort change. Plain `display: none`, no transition, same reasoning as
+   `.sidebar-restore` above: these elements are meant to never have been
+   visible, not to visibly animate away. */
+html.catalog-filtered .catalog-gate-hide,
+html.catalog-sorted .catalog-gate-hide {
+  display: none;
+}
+
+html.catalog-filtered .catalog-gate-clear {
+  display: flex;
+}
+
+/* The grid itself. The Featured rail was only the shift the RUM selector
+   named; the larger one is the 265 cards inside `ul.catalog-gate-grid` being
+   reordered or replaced wholesale once React reads the URL. Measured on a
+   production build, 1440x900, with the rail already gated: `/?sort=oldest`
+   0.158 and `/?sort=newest` 0.332, while the `<ul>`'s own top stayed fixed at
+   493px throughout — the shift sources were the cards' stretched-link
+   `::after` boxes, not the list. CSS cannot reorder or filter arbitrary DOM,
+   so the only first paint that shifts nothing is one that never shows the
+   wrong grid. `.catalog-gate-standin` (app/_components/showcase.tsx) holds
+   the space, viewport-tall so nothing below it is on screen to be moved.
+   Both classes retire together once `urlSynced` flips. */
+html.catalog-filtered .catalog-gate-grid,
+html.catalog-sorted .catalog-gate-grid {
+  display: none;
+}
+
+.catalog-gate-standin {
+  display: none;
+}
+
+html.catalog-filtered .catalog-gate-standin,
+html.catalog-sorted .catalog-gate-standin {
+  display: block;
+}
+
+/* MCP popup entrance — transform only, no opacity. The card sits over a
+   featured card's live content (poster/video/iframe), so fading it in would
+   mean it's genuinely translucent — and therefore see-through to whatever is
+   underneath — for a good chunk of the animation. `motion-safe:` on the
+   element itself (mcp-popup.tsx) so it just appears under reduced motion
+   instead of skipping a still-defined animation. */
+@keyframes mcp-popup-in {
+  from {
+    transform: translateY(8px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Auto/manual-dismiss exit — the reverse of mcp-popup-in, transform only for
+   the same reason: opacity in the same slot would be see-through over a
+   featured card's live content mid-exit, not just mid-entrance. `forwards`
+   is added at the call site so the card holds its translated-out position
+   for the frame between the animation ending and React unmounting it. */
+@keyframes mcp-popup-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(8px);
+  }
+}
+
+/* Command palette dialog (command-palette.tsx) — same opaque-transform-only
+   shape as mcp-popup-in above and for the same reason: animating opacity on
+   a panel that sits over live component previews reads as genuinely
+   see-through mid-fade, not just entering. */
+@keyframes cmdk-in {
+  from {
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    transform: translateY(0) scale(1);
+  }
+}

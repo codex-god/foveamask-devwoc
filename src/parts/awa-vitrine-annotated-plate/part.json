@@ -1,0 +1,28 @@
+{
+ "id": "awa-vitrine-annotated-plate",
+ "title": "awa-vitrine-annotated-plate",
+ "author": "",
+ "license": "MIT",
+ "listing_url": "",
+ "copied_from": "awa-vitrine-annotated-plate/source",
+ "main": "author/src/registry/sections/annotated-plate/demo.tsx",
+ "import": "import Demo from \"./parts/awa-vitrine-annotated-plate/author/src/registry/sections/annotated-plate/demo\";",
+ "credit": "21st.dev: awa-vitrine-annotated-plate (awa-vitrine-annotated-plate by unknown, license MIT)",
+ "files": [
+  "Example.tsx",
+  "author/src/registry/sections/annotated-plate/AnnotatedPlate.tsx",
+  "author/src/registry/sections/annotated-plate/annotated-plate.css",
+  "author/src/registry/sections/annotated-plate/demo.tsx",
+  "theme.css"
+ ],
+ "sha": {
+  "Example.tsx": "4807a8b2f46e7af38476fda194612fcb1745b034",
+  "author/src/registry/sections/annotated-plate/AnnotatedPlate.tsx": "b7eb368180e1152be682dca3760b4cd26274727c",
+  "author/src/registry/sections/annotated-plate/annotated-plate.css": "7c869a5f0180fd7cb046a087aa978b9dbf4b0926",
+  "author/src/registry/sections/annotated-plate/demo.tsx": "e1cd3992b7d1ec01d947a228bbc454922da0971c",
+  "theme.css": "5dd59e674eb18acb30d14347f71dfbd5538010b7"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-08T01:31:24"
+}

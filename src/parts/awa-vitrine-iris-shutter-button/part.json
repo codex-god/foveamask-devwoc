@@ -1,0 +1,28 @@
+{
+ "id": "awa-vitrine-iris-shutter-button",
+ "title": "awa-vitrine-iris-shutter-button",
+ "author": "",
+ "license": "MIT",
+ "listing_url": "",
+ "copied_from": "awa-vitrine-iris-shutter-button/source",
+ "main": "author/src/registry/buttons/iris-shutter-button/demo.tsx",
+ "import": "import Demo from \"./parts/awa-vitrine-iris-shutter-button/author/src/registry/buttons/iris-shutter-button/demo\";",
+ "credit": "21st.dev: awa-vitrine-iris-shutter-button (awa-vitrine-iris-shutter-button by unknown, license MIT)",
+ "files": [
+  "Example.tsx",
+  "author/src/registry/buttons/iris-shutter-button/IrisShutterButton.tsx",
+  "author/src/registry/buttons/iris-shutter-button/demo.tsx",
+  "author/src/registry/buttons/iris-shutter-button/iris-shutter-button.css",
+  "theme.css"
+ ],
+ "sha": {
+  "Example.tsx": "503f333ee43d781a4611b54a295de93c2b907d31",
+  "author/src/registry/buttons/iris-shutter-button/IrisShutterButton.tsx": "d0b2f05722e5b5b21f0d6968947593688f1d72c1",
+  "author/src/registry/buttons/iris-shutter-button/demo.tsx": "c7cfc978db54fd185c76effe1e41d554b463d621",
+  "author/src/registry/buttons/iris-shutter-button/iris-shutter-button.css": "5e399972a9324dec00285fa1da96476c753422d5",
+  "theme.css": "5dd59e674eb18acb30d14347f71dfbd5538010b7"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-08T01:31:20"
+}

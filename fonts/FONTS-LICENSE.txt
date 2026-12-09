@@ -1,0 +1,45 @@
+Fonts bundled with FoveaMask. Each is licensed under the SIL Open Font License, Version 1.1
+(https://openfontlicense.org). Files were subset to the characters the page uses and converted to WOFF2.
+
+instrument-serif-400.woff2
+  Font: Instrument Serif Regular
+  Copyright: Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
+  License: SIL Open Font License, Version 1.1
+  License URL: https://scripts.sil.org/OFL
+
+instrument-serif-400-italic.woff2
+  Font: Instrument Serif Italic
+  Copyright: Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
+  License: SIL Open Font License, Version 1.1
+  License URL: https://scripts.sil.org/OFL
+
+geist-400.woff2
+  Font: Geist Regular
+  Copyright: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+  License: SIL Open Font License, Version 1.1
+  License URL: https://openfontlicense.org
+
+geist-500.woff2
+  Font: Geist Medium
+  Copyright: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+  License: SIL Open Font License, Version 1.1
+  License URL: https://openfontlicense.org
+
+geist-600.woff2
+  Font: Geist SemiBold
+  Copyright: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)
+  License: SIL Open Font License, Version 1.1
+  License URL: https://openfontlicense.org
+
+jetbrains-mono-400.woff2
+  Font: JetBrains Mono Regular
+  Copyright: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+  License: This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+  License URL: https://scripts.sil.org/OFL
+
+newsreader-var.woff2
+  Font: Newsreader 16pt Regular
+  Copyright: Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
+  License: SIL Open Font License, Version 1.1
+  License URL: http://scripts.sil.org/OFL
+

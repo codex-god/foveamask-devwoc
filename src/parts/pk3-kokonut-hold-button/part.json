@@ -1,0 +1,24 @@
+{
+ "id": "pk3-kokonut-hold-button",
+ "title": "Hold Button",
+ "author": "Kokonut UI",
+ "license": "MIT",
+ "listing_url": "https://github.com/kokonut-labs/kokonutui/blob/655ec61161aff87721e4c60c3cc4dc3329f3e80e/components/kokonutui/hold-button.tsx",
+ "copied_from": "pk3-kokonut-hold-button/install",
+ "main": "components/kokonutui/hold-button.tsx",
+ "import": "import HoldButton from \"./parts/pk3-kokonut-hold-button/components/kokonutui/hold-button\";",
+ "credit": "21st.dev: pk3-kokonut-hold-button (Hold Button by Kokonut UI, license MIT)",
+ "files": [
+  "components/kokonutui/hold-button.tsx",
+  "lib/utils.ts",
+  "usage.tsx"
+ ],
+ "sha": {
+  "components/kokonutui/hold-button.tsx": "f0993ad064317ff624aad9067c6e3db6293797cc",
+  "lib/utils.ts": "05d004ef55fbb17789d48f14bae2ae0d28f7869a",
+  "usage.tsx": "7cc9f5337c6f813b90d2b5a57c7e4dcd1ddd8041"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-08T01:31:28"
+}

@@ -1,0 +1,24 @@
+{
+ "id": "pk3-kokonut-command-button",
+ "title": "Command Button",
+ "author": "Kokonut UI",
+ "license": "MIT",
+ "listing_url": "https://github.com/kokonut-labs/kokonutui/blob/655ec61161aff87721e4c60c3cc4dc3329f3e80e/components/kokonutui/command-button.tsx",
+ "copied_from": "pk3-kokonut-command-button/install",
+ "main": "components/kokonutui/command-button.tsx",
+ "import": "import CommandButton from \"./parts/pk3-kokonut-command-button/components/kokonutui/command-button\";",
+ "credit": "21st.dev: pk3-kokonut-command-button (Command Button by Kokonut UI, license MIT)",
+ "files": [
+  "components/kokonutui/command-button.tsx",
+  "lib/utils.ts",
+  "usage.tsx"
+ ],
+ "sha": {
+  "components/kokonutui/command-button.tsx": "f8185b61fe4c75da10c7b886b82e00db4159a893",
+  "lib/utils.ts": "05d004ef55fbb17789d48f14bae2ae0d28f7869a",
+  "usage.tsx": "aa65a48bef21e97cbc7f6b4e6a784df91c85a8e4"
+ },
+ "missing_packages": [],
+ "unresolved": [],
+ "at": "2026-12-08T01:31:14"
+}
