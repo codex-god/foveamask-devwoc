@@ -11,7 +11,7 @@ export default function FirstRun({ read, spaced, picked }) {
   const [open, setOpen] = useState(() => !seen());
   const steps = [
     { id: 'read', done: read, body: <>Press <kbd>↓</kbd> to read on</> },
-    { id: 'space', done: spaced, body: <>Turn the dial: the gaps follow you</> },
+    { id: 'space', done: spaced, body: <>Press <kbd>←</kbd> <kbd>→</kbd>: the gaps follow you</> },
     { id: 'pick', done: picked, body: <>Pick a reading or open a PDF</> }
   ];
   const count = steps.filter(s => s.done).length;

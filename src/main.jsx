@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { compute, phraseLines } from './engine.js';
@@ -155,6 +155,27 @@ function App() {
     history.replaceState(null, '', url);
   };
   const changeDistance = value => { setDistance(Math.max(30, Math.min(100, Math.round(value)))); setSession(s => fresh(s.active, lines.length)); setLogDistance(null); };
+  // Left and right arrows turn the dial from anywhere on the page, as the keyboard panel says, unless the focus is
+  // in a control that uses those keys itself (a field, a tab row, the compare divider) or the camera sets the distance.
+  const nudge = useRef(null);
+  nudge.current = step => {
+    if (estimate !== null) return;
+    setDistance(d => Math.max(30, Math.min(100, Math.round(d + step))));
+    setSession(s => fresh(s.active, lines.length));
+    setLogDistance(null);
+  };
+  useEffect(() => {
+    const onKey = event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
+      const t = event.target;
+      if (t instanceof Element && t.closest('input,textarea,select,[contenteditable="true"],[role="slider"],[role="tab"],[role="tablist"],[role="radio"],[role="radiogroup"]')) return;
+      event.preventDefault();
+      nudge.current(event.key === 'ArrowRight' ? 1 : -1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const restoreDistance = value => { changeDistance(value); setEstimate(null); resetCamera(key => key + 1); };
   const restart = () => { setSession(fresh(0, lines.length)); setLogDistance(null); };
   const wordsAdvanced = lines.slice(session.from, session.furthest).reduce((total, l) => total + l.words, 0);

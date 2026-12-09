@@ -30,7 +30,7 @@ export function DistanceCard({ start = 55, distance, estimate, changeDistance, c
     <div className="dial-box" title={`Turn the dial to the distance from your eyes to the screen. Arrow keys step 1 cm; double-click returns to ${start}.`}>
       <span className="dial-halo" aria-hidden="true" />
       <Part id="detent-dial">
-        <DetentDial label={camOn ? 'camera' : 'by hand'} min={30} max={100} step={1} defaultValue={start} value={distance} onValueChange={changeDistance} formatValue={v => `${Math.round(v)} cm`} size={size} readOnly={camOn} introFrom={30} />
+        <DetentDial label={camOn ? 'camera' : 'by hand'} ariaLabel="Viewing distance" min={30} max={100} step={1} defaultValue={start} value={distance} onValueChange={changeDistance} formatValue={v => `${Math.round(v)} cm`} size={size} readOnly={camOn} introFrom={30} />
       </Part>
     </div>
     <div className="dist-side">

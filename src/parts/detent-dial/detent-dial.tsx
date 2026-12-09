@@ -115,6 +115,8 @@ export interface DetentDialProps {
   readOnly?: boolean;
   /** FoveaMask: on first paint the indicator sweeps from here to the value, without reporting a change. */
   introFrom?: number;
+  /** FoveaMask: the slider's accessible name when the visible label is only a mode ("by hand", "camera"). */
+  ariaLabel?: string;
   className?: string;
 }
 
@@ -131,6 +133,7 @@ export default function DetentDial({
   disabled: disabledProp = false,
   readOnly = false,
   introFrom,
+  ariaLabel,
   className,
 }: DetentDialProps) {
   const disabled = disabledProp || readOnly;
@@ -524,7 +527,8 @@ export default function DetentDial({
       <div
         aria-disabled={disabledProp || undefined}
         aria-readonly={readOnly || undefined}
-        aria-labelledby={labelId}
+        aria-label={ariaLabel ? `${ariaLabel}, ${label}` : undefined}
+        aria-labelledby={ariaLabel ? undefined : labelId}
         aria-valuemax={max}
         aria-valuemin={min}
         aria-valuenow={value}
