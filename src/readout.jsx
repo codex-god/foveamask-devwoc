@@ -51,7 +51,7 @@ export function Metric({ icon: Icon, label, value, decimals = 0, unit, sub, idle
     <span className="metric-label">{Icon && <Icon className="i" aria-hidden="true" />}{label}</span>
     <span className="metric-val">
       {idle ? <span className="idle-mark" aria-hidden="true"><i /><i /><i /></span> : <CountUp value={value} decimals={decimals} delay={delay} />}
-      {unit && <span className="metric-unit" aria-hidden="true">{unit}</span>}
+      {unit && <span className="metric-unit" data-plus={unit.startsWith('+') || undefined} aria-hidden="true">{unit}</span>}
       <span className="sr-only">{spoken}</span>
     </span>
     {sub && <span className="metric-sub">{sub}</span>}

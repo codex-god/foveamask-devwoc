@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { compute, phraseLines } from './engine.js';
 import { Part } from './part.jsx';
 import ReadingSheet, { TYPEFACES } from './reader.jsx';
-import { AngleDiagram, DistanceCard, ReadingCard, SpacingCard } from './instruments.jsx';
+import { AngleDiagram, DistanceCard, PACE_CAP, ReadingCard, SpacingCard } from './instruments.jsx';
 import FaceControls from './face-controls.jsx';
 import Anatomy from './anatomy.jsx';
 import { CompareSection, TextSection } from './passage.jsx';
@@ -179,7 +179,8 @@ function App() {
   const restoreDistance = value => { changeDistance(value); setEstimate(null); resetCamera(key => key + 1); };
   const restart = () => { setSession(fresh(0, lines.length)); setLogDistance(null); };
   const wordsAdvanced = lines.slice(session.from, session.furthest).reduce((total, l) => total + l.words, 0);
-  const pace = session.elapsed >= 1000 && wordsAdvanced ? Math.round(wordsAdvanced * 60000 / session.elapsed) : null;
+  // Pace in words a minute, held at PACE_CAP: tapping through lines faster than anyone reads is skimming, not a pace.
+  const pace = session.elapsed >= 1000 && wordsAdvanced ? Math.min(PACE_CAP, Math.round(wordsAdvanced * 60000 / session.elapsed)) : null;
   const lineHeight = Math.max(result.rowPitch, result.fontSize * 1.35);
   const family = (TYPEFACES.find(t => t.value === typeface) || TYPEFACES[0]).family;
 

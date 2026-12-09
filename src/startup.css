@@ -209,6 +209,7 @@ button:disabled { cursor: not-allowed; }
 .metric-val { display: flex; align-items: baseline; gap: 5px; min-height: 36px; }
 .metric-val .count { font: 700 32px/1.05 var(--font); letter-spacing: -.045em; color: var(--ink); }
 .metric-unit { font: 500 15px/1 var(--font); color: var(--ink-3); }
+.metric-unit[data-plus] { margin-left: -4px; }
 .metric-sub { font-size: 14px; line-height: 1.3; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .metric[data-idle] .metric-val { align-items: center; }
 .idle-mark { display: inline-flex; gap: 5px; align-items: center; height: 33px; }

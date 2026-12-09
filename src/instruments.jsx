@@ -67,6 +67,8 @@ export function SpacingCard({ distance, result }) {
   </section>;
 }
 
+export const PACE_CAP = 600;
+
 export function ReadingCard({ pace, regressions, words, session }) {
   return <section className="card card-reading rise" style={{ '--d': '210ms' }} aria-labelledby="m-reading">
     <div className="card-head">
@@ -74,7 +76,7 @@ export function ReadingCard({ pace, regressions, words, session }) {
       <h2 id="m-reading">This reading</h2>
     </div>
     <div className="metrics">
-      <Metric icon={Gauge} label="Pace" value={pace ?? 0} idle={pace === null} unit="wpm" sub={pace === null ? 'starts at Next' : 'words a minute'} spoken={pace === null ? 'Pace is measured from your first move to the next line' : `Pace ${pace} words a minute`} delay={160} />
+      <Metric icon={Gauge} label="Pace" value={pace ?? 0} idle={pace === null} unit={pace >= PACE_CAP ? '+ wpm' : 'wpm'} sub={pace === null ? 'starts at Next' : pace >= PACE_CAP ? 'skimming' : 'words a minute'} spoken={pace === null ? 'Pace is measured from your first move to the next line' : pace >= PACE_CAP ? `Pace over ${PACE_CAP} words a minute, skimming` : `Pace ${pace} words a minute`} delay={160} />
       <Metric icon={CornerLeftUp} label="Back" value={regressions} sub="up a line" spoken={`${regressions} backward moves`} delay={240} />
       <Metric icon={WholeWord} label="Words" value={words} sub="since start" spoken={`${words} words advanced`} delay={320} />
     </div>
