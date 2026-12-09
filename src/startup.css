@@ -495,7 +495,7 @@ button:disabled { cursor: not-allowed; }
 .field label { font-size: 15px; font-weight: 600; color: var(--ink); }
 .field textarea { width: 100%; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); font: 400 14.5px/1.5 var(--mono); color: var(--ink-2); resize: vertical; }
 .field textarea:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--brand), 0 0 0 4px rgb(91 76 240 / .15); }
-.backup-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.backup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .backup-col { display: grid; gap: 12px; align-content: start; padding: 18px; border-radius: 18px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .backup-col h3 { display: flex; align-items: center; gap: 10px; margin: 0; }
 .backup-col p { margin: 0; }
@@ -547,7 +547,7 @@ button:disabled { cursor: not-allowed; }
   .dwell-head { margin-bottom: 8px; }
 }
 @media (max-width: 1399px) and (min-width: 861px) {
-  :root { --bar-h: 82px; }
+  :root { --bar-h: 72px; }
   .appbar-h { font-size: 20px; }
   .appbar-sub { margin-top: 2px; line-height: 1.32; }
 }
@@ -556,6 +556,7 @@ button:disabled { cursor: not-allowed; }
   .card-reading .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .method-grid, .text-grid, .log-body { grid-template-columns: minmax(0, 1fr); }
   .backup-grid { grid-template-columns: minmax(0, 1fr); }
+  .appbar { height: auto; min-height: var(--bar-h); padding-top: 10px; padding-bottom: 10px; }
 }
 
 /* phones and narrow tablets: the sidebar becomes a top bar, the sections a tab bar */

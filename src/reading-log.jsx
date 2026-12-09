@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChartColumn, CloudUpload, DatabaseBackup, History, KeyRound, ListChecks, Save, Undo2 } from 'lucide-react';
-import { backUpRows, fetchRows } from './supabase-log.js';
+import { ChartColumn, DatabaseBackup, History, KeyRound, ListChecks, Save, Undo2 } from 'lucide-react';
 import { SectionHead } from './passage.jsx';
 import { Part } from './part.jsx';
 import HoldButton from './parts/pk3-kokonut-hold-button/components/kokonutui/hold-button';
@@ -67,9 +66,6 @@ export default function ReadingLog({ distance, pace, backward, restoreDistance, 
   const [input, setInput] = useState('');
   const [status, setStatus] = useState('');
   const [tab, setTab] = useState('saved');
-  const [backupCode, setBackupCode] = useState('');
-  const [pending, setPending] = useState(false);
-  const busy = useRef(false);
   const log = useRef(null);
   const code = rows.length ? `FM1.${btoa(JSON.stringify(rows))}` : '';
   const current = { cm: distance, pace, backward };
@@ -84,26 +80,6 @@ export default function ReadingLog({ distance, pace, backward, restoreDistance, 
     } catch { setStatus(`${message} Browser storage is unavailable, so this change lasts only for this visit.`); }
   }
 
-  async function cloud(message, perform, task) {
-    if (busy.current) return;
-    busy.current = true;
-    setPending(true);
-    setStatus(message);
-    onTask?.({ id: 'backup', status: 'running', label: task });
-    try { await perform(); onTask?.({ id: 'backup', status: 'done', label: 'Supabase confirmed', detail: task === 'Encrypting the backup' ? 'backup saved' : 'log restored' }); }
-    catch (error) { setStatus(error instanceof Error ? error.message : 'The Supabase request failed. Your browser’s log has not changed.'); onTask?.({ id: 'backup', status: 'error', label: 'Supabase did not answer', detail: 'log unchanged' }); }
-    finally { busy.current = false; setPending(false); }
-  }
-
-  function createBackup() {
-    if (!valid(rows)) return;
-    void cloud('We’re saving an encrypted copy to Supabase.', async () => {
-      const result = await backUpRows(clean(rows));
-      setBackupCode(result);
-      setStatus('Supabase confirmed the backup. Copy the encrypted recovery code to restore this copy on another device.');
-    }, 'Encrypting the backup');
-  }
-
   function applyRecovery(restored, source) {
     const focusWasInForm = log.current?.querySelector('form')?.contains(document.activeElement);
     save(clean(restored), `We restored ${restored.length} ${restored.length === 1 ? 'measurement' : 'measurements'} ${source} and set the manual viewing distance to ${restored[0].cm} cm.`);
@@ -115,16 +91,7 @@ export default function ReadingLog({ distance, pace, backward, restoreDistance, 
 
   function recover(event) {
     event.preventDefault();
-    if (busy.current) return;
     const value = input.trim();
-    if (value.startsWith('FM2.')) {
-      void cloud('We’re retrieving the encrypted copy from Supabase.', async () => {
-        const restored = await fetchRows(value);
-        if (!valid(restored)) throw new Error('The backup didn’t contain a readable log. Your browser’s log has not changed.');
-        applyRecovery(restored, 'from Supabase');
-      }, 'Fetching the backup');
-      return;
-    }
     let restored;
     try {
       if (!value.startsWith('FM1.') || value.length > 2500) throw new Error();
@@ -137,7 +104,7 @@ export default function ReadingLog({ distance, pace, backward, restoreDistance, 
     applyRecovery(restored, 'from your offline code');
   }
 
-  const canSave = !pending && valid([current]);
+  const canSave = valid([current]);
   const items = [
     { value: 'saved', label: <><ListChecks className="i" aria-hidden="true" />{`Saved readings${rows.length ? ` (${rows.length})` : ''}`}</>, content: <div className="log-body">
       <div className="chart-card">
@@ -146,7 +113,7 @@ export default function ReadingLog({ distance, pace, backward, restoreDistance, 
       </div>
       <div className="log-side">
         <div className="row" style={{ marginTop: 0 }}>
-          <button type="button" className="btn btn-primary" onClick={() => { if (!busy.current) save([current, ...rows].slice(0, limit), 'We saved this measurement.'); }} disabled={!canSave}><Save className="i" aria-hidden="true" />Save this reading</button>
+          <button type="button" className="btn btn-primary" onClick={() => save([current, ...rows].slice(0, limit), 'We saved this measurement.')} disabled={!canSave}><Save className="i" aria-hidden="true" />Save this reading</button>
           <span className="muted">{pace === null ? 'Move down a few lines first: pace needs a forward move.' : !validDistance(distance) ? 'Start reading at a distance between 30 and 100 cm.' : `${pace} words a minute at ${distance} cm, ${backward} back.`}</span>
         </div>
         {!!rows.length && <table className="log-table">
@@ -156,12 +123,12 @@ export default function ReadingLog({ distance, pace, backward, restoreDistance, 
         </table>}
         <div className="hold-wrap">
           <Part id="pk3-kokonut-hold-button">
-            <HoldButton variant="page" holdDuration={1100} disabled={pending || !rows.length} holdingLabel="Keep holding to clear" completeLabel="Log cleared" onHoldComplete={() => { if (!busy.current) save([], 'We cleared the saved log from this browser. Any backup copies are unchanged.'); }}>Hold to clear this browser’s log</HoldButton>
+            <HoldButton variant="page" holdDuration={1100} disabled={!rows.length} holdingLabel="Keep holding to clear" completeLabel="Log cleared" onHoldComplete={() => save([], 'We cleared the saved log from this browser. Copied recovery codes still work.')}>Hold to clear this browser’s log</HoldButton>
           </Part>
         </div>
       </div>
     </div> },
-    { value: 'recovery', label: <><DatabaseBackup className="i" aria-hidden="true" />Backup and restore</>, content: <div className="backup-grid">
+    { value: 'recovery', label: <><DatabaseBackup className="i" aria-hidden="true" />Recovery code</>, content: <div className="backup-grid">
       <div className="backup-col">
         <h3><span className="tile tile-sm"><KeyRound className="i" aria-hidden="true" /></span>Offline recovery code</h3>
         {rows.length ? <>
@@ -170,21 +137,12 @@ export default function ReadingLog({ distance, pace, backward, restoreDistance, 
           <div className="row" style={{ marginTop: 0 }}>{renderCopy(code, 'log-code')}</div>
         </> : <p className="muted">Save a reading first, or restore a log from a code you already have.</p>}
       </div>
-      <div className="backup-col">
-        <h3><span className="tile tile-sm"><CloudUpload className="i" aria-hidden="true" /></span>Encrypted backup with Supabase</h3>
-        <p className="muted" id="log-cloud-help">Your saved distances and measurements are encrypted in this browser before they reach Supabase. The passage, camera data and the key stay here. Anyone with the code can restore that copy.</p>
-        <div className="row" style={{ marginTop: 0 }}><button type="button" className="btn btn-dark" aria-describedby="log-cloud-help" disabled={pending || !rows.length} onClick={createBackup}><CloudUpload className="i" aria-hidden="true" />Back up to Supabase</button></div>
-        {backupCode && <>
-          <div className="field"><label htmlFor="log-cloud-code">Recovery code for your last Supabase backup</label><textarea id="log-cloud-code" rows={2} readOnly value={backupCode} onFocus={event => event.currentTarget.select()} /></div>
-          <div className="row" style={{ marginTop: 0 }}>{renderCopy(backupCode, 'log-cloud-code')}</div>
-        </>}
-      </div>
       <form onSubmit={recover} className="field backup-col">
         <h3><span className="tile tile-sm"><Undo2 className="i" aria-hidden="true" /></span>Restore a log</h3>
         <label htmlFor="log-restore" className="sr-only">Paste a recovery code</label>
-        <p className="muted" id="log-restore-help">Paste an offline code (FM1) or an encrypted backup code (FM2). Either replaces this browser’s log and sets the dial from the newest entry.</p>
-        <textarea id="log-restore" aria-describedby="log-restore-help" rows={3} value={input} readOnly={pending} maxLength={2500} onChange={event => setInput(event.currentTarget.value)} placeholder="FM1. or FM2." />
-        <div className="row" style={{ marginTop: 4 }}><button type="submit" className="btn" disabled={pending || !input.trim()}><Undo2 className="i" aria-hidden="true" />Restore log</button></div>
+        <p className="muted" id="log-restore-help">Paste a recovery code (FM1). It replaces this browser’s log and sets the dial from the newest entry.</p>
+        <textarea id="log-restore" aria-describedby="log-restore-help" rows={3} value={input} maxLength={2500} onChange={event => setInput(event.currentTarget.value)} placeholder="FM1." />
+        <div className="row" style={{ marginTop: 4 }}><button type="submit" className="btn" disabled={!input.trim()}><Undo2 className="i" aria-hidden="true" />Restore log</button></div>
       </form>
     </div> }
   ];

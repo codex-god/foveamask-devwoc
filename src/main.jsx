@@ -144,10 +144,10 @@ function App() {
   };
 
   const onTask = useCallback(task => setTasks(t => ({ ...t, [task.id]: { ...task, at: Date.now() } })), []);
-  const dismiss = useCallback(id => { if (id === 'pdf' || id === 'backup') setTasks(t => { const n = { ...t }; delete n[id]; return n; }); }, []);
+  const dismiss = useCallback(id => { if (id === 'pdf') setTasks(t => { const n = { ...t }; delete n[id]; return n; }); }, []);
   const [cameraAt, setCameraAt] = useState(0);
   const onCamera = useCallback(status => { setCamera(status); setCameraAt(Date.now()); }, []);
-  // A failed PDF read or backup stays in the island for eight seconds; the page itself keeps the full message.
+  // A failed PDF read stays in the island for eight seconds; the page itself keeps the full message.
   useEffect(() => {
     const timers = Object.values(tasks).filter(t => t.status === 'error').map(t => setTimeout(() => setTasks(s => {
       if (s[t.id]?.at !== t.at) return s;
@@ -169,7 +169,6 @@ function App() {
   if (cam === 'denied' || cam === 'unavailable' || cam === 'failed' || cam === 'ended') island.push({ id: 'camera', status: 'error', label: cam === 'denied' ? 'Camera blocked' : cam === 'unavailable' ? 'No camera found' : cam === 'ended' ? 'Camera disconnected' : 'Camera did not start', detail: 'dial still works' });
   if (island.length > 1) island[1].at = cameraAt;
   if (tasks.pdf) island.push(tasks.pdf);
-  if (tasks.backup) island.push(tasks.backup);
   island.sort((a, b) => a.at - b.at);
 
   const title = origin.kind === 'pdf' ? origin.name.replace(/\.pdf$/i, '') : origin.kind === 'typed' ? 'Your text' : 'Visual crowding';
