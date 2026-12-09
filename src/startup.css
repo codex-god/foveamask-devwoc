@@ -264,6 +264,21 @@ button:disabled { cursor: not-allowed; }
 .lines li[data-d="2"] { opacity: .23; }
 .lines li[data-d="3"] { opacity: .15; }
 .lines li[data-d="0"] { opacity: 1; }
+.lines, .band, .caliper { transition-property: transform, opacity, height; }
+.viewport[data-view="original"] { -webkit-mask-image: none; mask-image: none; }
+.viewport[data-view="original"] .lines, .viewport[data-view="original"] .band, .viewport[data-view="original"] .caliper { opacity: 0 !important; }
+.original-page { position: absolute; inset: 0; z-index: 3; overflow: auto; padding: 18px 26px 22px; background: #fffefb; color: #1b1b1b; opacity: 0; visibility: hidden; transform: scale(.985);
+  transition: opacity .35s var(--ease), transform .45s var(--ease), visibility 0s .35s; }
+.viewport[data-view="original"] .original-page { opacity: 1; visibility: visible; transform: none; transition: opacity .35s var(--ease), transform .45s var(--ease), visibility 0s; }
+.op-run { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding-bottom: 5px; border-bottom: 1px solid #d8d4ca; font: 600 10px/1.2 var(--serif-read); letter-spacing: .08em; text-transform: uppercase; color: #6b665c; }
+.op-run .i { width: 12px; height: 12px; }
+.op-folio { margin-left: auto; font-style: italic; text-transform: none; letter-spacing: 0; }
+.op-title { margin: 6px 0 6px; font: 700 13px/1.2 var(--serif-read); color: #111; }
+.op-cols { column-count: 2; column-gap: 18px; font: 400 10.5px/1.22 var(--serif-read); letter-spacing: -.005em; text-align: justify; hyphens: auto; }
+.op-cols p { margin: 0; text-indent: 1.2em; }
+.op-cols p:first-child { text-indent: 0; }
+.op-note { margin: 14px 0 0; padding-top: 10px; border-top: 1px dashed #d8d4ca; font: 500 14px/1.4 var(--font); color: var(--ink-3); }
+.op-note kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); font: 600 13px/1 var(--font); color: var(--ink-2); }
 .empty-sheet { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 12px; margin: 0; padding: 0 15%; text-align: center; font: 500 20px/1.45 var(--font); color: var(--ink-3); }
 .empty-sheet .i { width: 34px; height: 34px; color: var(--brand); }
 

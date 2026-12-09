@@ -182,7 +182,7 @@ function App() {
 
   return <>
     <section className="workspace" id="read" aria-label="Reader">
-      <ReadingSheet lines={lines} result={result} typeface={typeface} setTypeface={setTypeface} title={title} source={source} move={move} restart={restart} canRestart={session.active !== 0 || session.start !== null} session={session} distance={distance} />
+      <ReadingSheet text={text} pageLabel={origin.kind === 'pdf' ? 'Your PDF' : origin.kind === 'typed' ? 'Your text' : 'How it works'} lines={lines} result={result} typeface={typeface} setTypeface={setTypeface} title={title} source={source} move={move} restart={restart} canRestart={session.active !== 0 || session.start !== null} session={session} distance={distance} />
       <DistanceCard start={START_CM} distance={distance} estimate={estimate} changeDistance={changeDistance}
         camera={<FaceControls key={cameraKey} distance={manualDistance} setEstimate={setEstimate} move={move} lockDistance={() => restoreDistance(distance)} onStatus={onCamera} />} />
       <SpacingCard distance={distance} result={result} />

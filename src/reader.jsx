@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CaseSensitive, FileText, ListOrdered, RotateCcw } from 'lucide-react';
+import { BookOpen, CaseSensitive, FileText, ListOrdered, RotateCcw } from 'lucide-react';
 import { Part } from './part.jsx';
 import CommandButton from './parts/pk3-kokonut-command-button/components/kokonutui/command-button';
 import { Digits, Segmented } from './readout.jsx';
@@ -9,6 +9,13 @@ const pad2 = n => String(n).padStart(2, '0');
 const WINDOW = 36; // lines drawn either side of the focus; the rest are masked out anyway
 const TOP = 28;    // the page's top margin inside the sheet
 
+// The two views of the same passage: as a course prints it, and as FoveaMask sets it for your distance.
+export const VIEWS = [
+  { value: 'original', label: 'Original', title: 'The passage as a course page prints it (O)' },
+  { value: 'mask', label: 'FoveaMask', title: 'One spaced line at a time (O)' }
+];
+const startView = () => new URLSearchParams(location.search).get('view') === 'original' ? 'original' : 'mask';
+
 export const TYPEFACES = [
   { value: 'sans', label: 'Sans', title: 'Geist, a sans serif', family: 'var(--sans)' },
   { value: 'serif', label: 'Serif', title: 'Newsreader, a serif made for screens', family: 'var(--serif-read)', className: 'seg-serif' },
@@ -17,7 +24,9 @@ export const TYPEFACES = [
 
 // The reading sheet: the whole passage on a page that moves under a fixed reading window. The line in focus sits
 // in the amber band at the same height on screen every time; its neighbours fade with distance.
-export default function ReadingSheet({ lines, result, typeface, setTypeface, title, source, move, restart, canRestart, session, distance }) {
+export default function ReadingSheet({ text, pageLabel, lines, result, typeface, setTypeface, title, source, move, restart, canRestart, session, distance }) {
+  const [view, setView] = useState(startView);
+  const original = view === 'original';
   const viewport = useRef(null);
   const items = useRef(new Map());
   const [geo, setGeo] = useState({ offset: TOP, anchor: TOP, band: 40, ready: false });
@@ -56,7 +65,21 @@ export default function ReadingSheet({ lines, result, typeface, setTypeface, tit
     return !!r && r.bottom > 60 && r.top < window.innerHeight - 60;
   }, []);
 
+  // O flips between the printed page and the spaced view, as long as the reader is not typing.
+  useEffect(() => {
+    const onKey = event => {
+      if (event.key !== 'o' && event.key !== 'O') return;
+      if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      const t = event.target;
+      if (t instanceof Element && t.closest('input,textarea,select,[contenteditable="true"]')) return;
+      setView(v => v === 'original' ? 'mask' : 'original');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const n = lines.length;
+  const paragraphs = String(text ?? '').split(/\n\s*\n/u).map(p => p.trim()).filter(Boolean);
   const position = n ? `Line ${active + 1} of ${n}` : 'Paste or open a passage to read.';
   const atEnd = !n || active >= n - 1;
   const waiting = session.start === null && !atEnd;
@@ -70,7 +93,10 @@ export default function ReadingSheet({ lines, result, typeface, setTypeface, tit
         </div>
       </div>
       <div className="sheet-tools">
-        <div className="tool-group">
+        <div className="tool-group view-group">
+          <Segmented label="View" value={view} options={VIEWS} onChange={setView} />
+        </div>
+        <div className="tool-group type-group">
           <CaseSensitive className="i tool-ico" aria-hidden="true" />
           <Segmented label="Reading typeface" value={typeface} options={TYPEFACES} onChange={setTypeface} />
         </div>
@@ -84,7 +110,7 @@ export default function ReadingSheet({ lines, result, typeface, setTypeface, tit
       </div>
     </header>
 
-    <div ref={viewport} className="viewport" id="result" data-result data-scrolled={geo.offset < TOP ? '' : undefined} tabIndex={0} aria-label="Reading canvas. The up and down arrow keys move between lines.">
+    <div ref={viewport} className="viewport" id="result" data-view={view} data-result data-scrolled={geo.offset < TOP ? '' : undefined} tabIndex={0} aria-label="Reading canvas. The up and down arrow keys move between lines.">
       {n > 0 && <span className="band" data-pulse={active % 2 ? 'a' : 'b'} aria-hidden="true" style={{ transform: `translateY(${geo.anchor}px)`, height: geo.band }} />}
       <ol className="lines" style={{ transform: `translateY(${geo.offset}px)`, fontFamily: family, fontSize: result.fontSize, letterSpacing: result.letterGap, lineHeight: `${lineHeight}px`, opacity: geo.ready ? 1 : 0 }} start={first + 1}>
         {lines.slice(first, last).map((line, k) => {
@@ -97,14 +123,20 @@ export default function ReadingSheet({ lines, result, typeface, setTypeface, tit
         })}
       </ol>
       {n > 0 && <Caliper top={geo.anchor} height={Math.min(geo.band, lineHeight)} pitch={lineHeight} raised={lineHeight > result.rowPitch + 0.05} />}
+      {n > 0 && <div className="original-page" aria-hidden={!original} inert={!original ? '' : undefined}>
+        <p className="op-run"><BookOpen className="i" aria-hidden="true" /><span>{pageLabel || 'Course reading'}</span><span className="op-folio">as printed</span></p>
+        <h3 className="op-title">{title}</h3>
+        <div className="op-cols">{paragraphs.map((p, i) => <p key={i}>{p}</p>)}</div>
+        <p className="op-note">Two columns, small type, tight lines: every word crowded by its neighbours. Press <kbd>↓</kbd> or switch to FoveaMask.</p>
+      </div>}
       {!n && <p className="empty-sheet"><FileText className="i" aria-hidden="true" />Paste a passage under Your text, or open a course PDF, and it appears here one line at a time.</p>}
     </div>
 
     <footer className="sheet-foot">
       <div className="controls">
         <Part id="pk3-kokonut-command-button" className="cmd-pair">
-          <CommandButton className="cmd cmd-back" shortcut="arrowup" when={when} onClick={() => move(-1)} disabled={!n || active === 0} aria-label="Back one line">Back</CommandButton>
-          <CommandButton id="next-line" className="cmd cmd-next" data-beacon={waiting || undefined} shortcut="arrowdown" when={when} onClick={() => move(1)} disabled={atEnd} aria-label="Next line">Next line</CommandButton>
+          <CommandButton className="cmd cmd-back" shortcut="arrowup" when={when} onClick={() => { if (original) setView('mask'); else move(-1); }} disabled={!n || active === 0} aria-label="Back one line">Back</CommandButton>
+          <CommandButton id="next-line" className="cmd cmd-next" data-beacon={waiting || undefined} shortcut="arrowdown" when={when} onClick={() => { if (original) setView('mask'); else move(1); }} disabled={atEnd && !original} aria-label={original ? 'Show the spaced view' : 'Next line'}>{original ? 'Read it spaced' : 'Next line'}</CommandButton>
         </Part>
         <button type="button" className="btn btn-ghost btn-icon" onClick={restart} disabled={!canRestart} title="Start the passage again and reset the timing"><RotateCcw className="i" aria-hidden="true" /><span>Restart</span></button>
       </div>
