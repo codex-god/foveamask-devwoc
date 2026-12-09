@@ -24,7 +24,8 @@ const pitchOf = r => Math.max(r.rowPitch, r.fontSize * 1.35);
 export function DistanceCard({ start = 55, distance, estimate, changeDistance, camera }) {
   const tall = useMedia('(min-height: 860px) and (min-width: 1300px)');
   const small = useMedia('(max-width: 860px)');
-  const size = small ? 124 : tall ? 130 : 116;
+  const short = useMedia('(max-height: 800px) and (min-width: 1181px)');
+  const size = small ? 124 : tall ? 130 : short ? 100 : 116;
   const camOn = estimate !== null;
   return <section className="card card-distance rise" style={{ '--d': '90ms' }} aria-labelledby="m-distance" data-live={camOn || undefined}>
     <div className="dial-box" title={`Turn the dial to the distance from your eyes to the screen. Arrow keys step 1 cm; double-click returns to ${start}.`}>

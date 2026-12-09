@@ -357,10 +357,10 @@ button:disabled { cursor: not-allowed; }
 .dwell-meta { display: inline-flex; align-items: center; gap: 12px; font-size: 14.5px; color: var(--ink-3); }
 .dwell-total { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--ink-2); }
 .dwell-total[data-running] { color: #0b6b3d; }
-.dwell-bars { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 36px; padding-left: 34px; }
+.dwell-bars { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 36px; padding-left: 34px; min-width: 0; }
 .dwell-scale { position: absolute; left: 0; top: -2px; font: 500 13px/1 var(--font); color: var(--ink-4); }
 .dwell-bars::before { content: ""; position: absolute; left: 34px; right: 0; top: 0; border-top: 1px dashed #d7dbe9; }
-.dwell-bar { position: relative; flex: 1 1 0; min-width: 3px; height: 100%; display: flex; align-items: flex-end; cursor: default; }
+.dwell-bar { position: relative; flex: 1 1 0; min-width: 1px; height: 100%; display: flex; align-items: flex-end; cursor: default; }
 .dwell-bar i { display: block; width: 100%; height: var(--h); min-height: 3px; border-radius: 4px 4px 2px 2px; background: #e3e6f1; transition: height .55s var(--ease), background .3s; }
 .dwell-bar[data-state="read"] i { background: #a79dff; }
 .dwell-bar[data-state="here"] i { background: var(--brand); box-shadow: 0 0 0 2px rgb(91 76 240 / .15); }
@@ -607,6 +607,36 @@ button:disabled { cursor: not-allowed; }
   .sheet-foot { padding-top: 11px; padding-bottom: 12px; }
   .cmd-pair .cmd, .btn-icon { height: 48px; }
   .dwell-head { margin-bottom: 8px; }
+}
+/* laptop screens (1280x720, 1366x768): the cards fold down so the reading window, not the widgets, gets the room */
+@media (max-height: 800px) and (min-width: 1181px) {
+  .workspace { min-height: 0; padding-top: 12px; padding-bottom: 12px; gap: 12px; }
+  .first-run { padding-top: 4px; padding-bottom: 4px; }
+  .fr-steps li { padding-top: 3px; padding-bottom: 3px; }
+  .card { padding: 11px 14px; }
+  .card-head { margin-bottom: 8px; }
+  .card-head .tile { transform: scale(.85); margin: -3px; }
+  .card-spacing .metric-sub, .card-spacing .range { display: none; }
+  .metric { gap: 2px; padding: 6px 9px 7px; }
+  .metric-val { min-height: 0; }
+  .metric-val .count { font-size: 25px; }
+  .card-reading .metrics { gap: 4px; }
+  .card-reading .metric { padding: 2px 10px; }
+  .card-reading .metric-val .count { font-size: 20px; }
+  .card-reading .idle-mark { height: 20px; }
+  .cam[data-phase="off"] .cam-note { display: none; }
+  .dist-side .card-head { margin-bottom: 8px; }
+  .sheet-head { padding-top: 7px; padding-bottom: 7px; }
+  .sheet-foot { padding-top: 8px; padding-bottom: 9px; gap: 18px; }
+  .cmd-pair .cmd, .btn-icon { height: 44px; }
+  .listen .btn { height: 36px; }
+  .dwell-head { margin-bottom: 5px; }
+  .dwell-title, .dwell-meta { white-space: nowrap; }
+  .dwell-bars { height: 24px; }
+  .dwell-meta > .num:first-child { display: none; }
+  .dial-box .dial-value { font-size: 21px !important; }
+  .dial-box .dial-label { font-size: 12px !important; margin-top: 1px; }
+  .dial-box .dial-end { font-size: 11.5px !important; }
 }
 @media (max-width: 1399px) and (min-width: 861px) {
   :root { --bar-h: 72px; }
