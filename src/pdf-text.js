@@ -33,13 +33,21 @@ const transform = (m, n) => [m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1], m[0]*n[2]
 
 function spans(content, fonts) {
   let args = [], array = null, active = false, tm = matrix, line = matrix, ctm = matrix, stack = [], leading = 0, font, size = 12;
+  let spacing = 0, wordSpacing = 0, scale = 1;
   const out = [];
   const shift = (x, y) => { line = transform(line, [1, 0, 0, 1, x, y]); tm = line; };
+  // Advance of one glyph in text space, from the font's own /Widths or /W table (with Tc, Tw and Tz applied).
+  // A guessed width is not enough: Chrome places every word, and some kerned pairs, with their own Td, and a guess
+  // turned those runs into "E cology" and "consum ers.O nly".
+  const advance = (code, single) => {
+    const w = font?.widths?.get(code) ?? (font?.composite && font?.widths ? font.dw : null);
+    return ((w == null ? 480 : w) * size / 1000 + spacing + (single && code === 32 ? wordSpacing : 0)) * scale;
+  };
   const show = list => {
     if (!active) return;
     let text = '', width = 0;
     for (const value of list) {
-      if (typeof value === 'number') { width -= value * size / 1000; if (value < -160 && text && !/\s$/.test(text)) text += ' '; continue; }
+      if (typeof value === 'number') { width -= value * size / 1000 * scale; if (value < -160 && text && !/\s$/.test(text)) text += ' '; continue; }
       const data = stringBytes(value);
       let part = '';
       if (font?.map?.size) {
@@ -48,13 +56,17 @@ function spans(content, fonts) {
           for (const len of font.lengths) {
             if (i + len > data.length) continue;
             const key = Array.from(data.subarray(i, i + len), b => hex(b).padStart(2, '0')).join('');
-            if (font.map.has(key)) { part += font.map.get(key); i += len; match = true; break; }
+            if (font.map.has(key)) { part += font.map.get(key); width += advance(parseInt(key, 16), len === 1); i += len; match = true; break; }
           }
-          if (!match) { i += font.composite ? 2 : 1; part += '\uFFFD'; }
+          if (!match) {
+            const len = font.composite ? 2 : 1;
+            width += advance(len === 2 ? (data[i] << 8) | (data[i + 1] ?? 0) : data[i], len === 1);
+            i += len; part += '\uFFFD';
+          }
         }
-      } else if (!font?.composite) part = western.decode(data);
+      } else if (font?.composite) { for (let i = 0; i + 1 < data.length; i += 2) width += advance((data[i] << 8) | data[i + 1], false); }
+      else { part = western.decode(data); for (const b of data) width += advance(b, true); }
       text += part;
-      width += Array.from(part).length * size * 0.48;
     }
     const [a,b,c,d,x,y] = transform(ctm, tm);
     if (text.trim() && Math.abs(b) < Math.abs(a) * 0.25) out.push({ text, x, y, end: x + width * a, size: Math.max(1, size * Math.hypot(c, d)) });
@@ -76,6 +88,9 @@ function spans(content, fonts) {
       case 'Tf': font = fonts.get(args[0]); size = Math.abs(args[1]) || 12; break;
       case 'Tm': if (args.length === 6 && args.every(Number.isFinite)) tm = line = args; break;
       case 'TL': leading = args[0] || 0; break;
+      case 'Tc': spacing = Number(args[0]) || 0; break;
+      case 'Tw': wordSpacing = Number(args[0]) || 0; break;
+      case 'Tz': scale = (Number.isFinite(args[0]) ? args[0] : 100) / 100; break;
       case 'TD': leading = -(args[1] || 0); shift(args[0] || 0, args[1] || 0); break;
       case 'Td': shift(args[0] || 0, args[1] || 0); break;
       case 'T*': shift(0, -leading); break;
@@ -186,13 +201,54 @@ export async function extractPdf(file) {
     const header = plain.slice(0, first).trim().split(/\s+/).map(Number);
     for (let i = 0; i + 1 < header.length; i += 2) if (!objects.has(header[i])) objects.set(header[i], { dict: plain.slice(first + header[i + 1], i + 3 < header.length ? first + header[i + 3] : undefined) });
   }
+  // Glyph advances in thousandths of an em. Simple fonts: /FirstChar and /Widths. Type0 fonts: the descendant
+  // CIDFont's /W ranges ("c [w1 w2 ...]" or "first last w") and its /DW default.
+  const arrayAt = (s, from) => {
+    const start = s.indexOf('[', from);
+    if (start < 0) return null;
+    for (let i = start, depth = 0; i < s.length; i++) {
+      if (s[i] === '[') depth++;
+      else if (s[i] === ']' && --depth === 0) return s.slice(start + 1, i);
+    }
+    return null;
+  };
+  const arrayOf = (dict, key) => {
+    const m = new RegExp('/' + key + '\\s*(?:\\[|(\\d+)\\s+\\d+\\s+R\\b)').exec(dict || '');
+    if (!m) return null;
+    return m[1] ? arrayAt(objects.get(Number(m[1]))?.dict || '', 0) : arrayAt(dict, m.index);
+  };
+  const numbers = s => s.match(/\[|\]|[-+]?(?:\d+\.?\d*|\.\d+)/g) || [];
+  const simpleWidths = dict => {
+    const list = arrayOf(dict, 'Widths'), first = Number(dict.match(/\/FirstChar\s+(\d+)/)?.[1]);
+    if (list == null || !Number.isFinite(first)) return { widths: null };
+    const widths = new Map();
+    numbers(list).forEach((w, i) => widths.set(first + i, Number(w)));
+    return { widths };
+  };
+  const cidWidths = dict => {
+    const child = objects.get(refs(arrayOf(dict, 'DescendantFonts') || '')[0] ?? ref(dict, 'DescendantFonts'))?.dict || '';
+    const dw = Number(child.match(/\/DW\s+([\d.]+)/)?.[1]) || 1000;
+    if (!child) return { widths: null, dw };
+    const widths = new Map(), t = numbers(arrayOf(child, 'W') || '');
+    for (let i = 0; i < t.length;) {
+      const first = Number(t[i++]);
+      if (!Number.isFinite(first)) continue;
+      if (t[i] === '[') { i++; for (let c = first; i < t.length && t[i] !== ']';) widths.set(c++, Number(t[i++])); i++; }
+      else {
+        const last = Number(t[i++]), w = Number(t[i++]);
+        if (last - first <= 65535) for (let c = first; c <= last; c++) widths.set(c, w);
+      }
+    }
+    return { widths, dw };
+  };
   const fontCache = new Map();
   const getFont = async id => {
     if (fontCache.has(id)) return fontCache.get(id);
     const dict = objects.get(id)?.dict || '';
     const map = cmap(await decode(objects.get(ref(dict, 'ToUnicode'))));
     const lengths = [...new Set(Array.from(map.keys(), key => key.length / 2))].sort((a,b) => b-a);
-    const font = { map, lengths, composite: /\/Subtype\s*\/Type0\b/.test(dict) };
+    const composite = /\/Subtype\s*\/Type0\b/.test(dict);
+    const font = { map, lengths, composite, ...(composite ? cidWidths(dict) : simpleWidths(dict)) };
     fontCache.set(id, font);
     return font;
   };
