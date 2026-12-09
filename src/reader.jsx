@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BookOpen, CaseSensitive, FileText, ListOrdered, RotateCcw } from 'lucide-react';
+import { BookOpen, CaseSensitive, ChevronDown, FileText, ListOrdered, RotateCcw } from 'lucide-react';
 import { Part } from './part.jsx';
 import CommandButton from './parts/pk3-kokonut-command-button/components/kokonutui/command-button';
 import { Digits, Segmented } from './readout.jsx';
@@ -24,7 +24,7 @@ export const TYPEFACES = [
 
 // The reading sheet: the whole passage on a page that moves under a fixed reading window. The line in focus sits
 // in the amber band at the same height on screen every time; its neighbours fade with distance.
-export default function ReadingSheet({ text, pageLabel, lines, result, typeface, setTypeface, title, source, move, restart, canRestart, session, distance }) {
+export default function ReadingSheet({ text, pageLabel, readings, readingId, pickReading, lines, result, typeface, setTypeface, title, source, move, restart, canRestart, session, distance }) {
   const [view, setView] = useState(startView);
   const original = view === 'original';
   const viewport = useRef(null);
@@ -88,7 +88,14 @@ export default function ReadingSheet({ text, pageLabel, lines, result, typeface,
       <div className="sheet-title">
         <span className="tile tile-sm"><FileText className="i" aria-hidden="true" /></span>
         <div className="sheet-name">
-          <strong>{title}</strong>
+          <label className="pick">
+            <span className="sr-only">Course reading</span>
+            <select value={readingId} onChange={event => pickReading(event.target.value)}>
+              {!readingId && <option value="">{title}</option>}
+              {readings.map(r => <option key={r.id} value={r.id}>{r.course}: {r.title}</option>)}
+            </select>
+            <ChevronDown className="i" aria-hidden="true" />
+          </label>
           {source && <span className="src">{source}</span>}
         </div>
       </div>

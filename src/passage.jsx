@@ -18,7 +18,7 @@ export function SectionHead({ icon: Icon, eyebrow, title, id, lede }) {
 
 // The passage: type or paste it, open a course PDF, and take it away as a spaced sheet. The section is "text";
 // the field keeps the id "passage" (one element per id).
-export function TextSection({ text, changeText, restore, isBundled, bundledSource, lines, result, exportSheet, onImport, onTask }) {
+export function TextSection({ text, changeText, restore, isBundled, restoreLabel, lines, result, exportSheet, onImport, onTask }) {
   const words = lines.reduce((a, l) => a + l.words, 0);
   return <section className="section" id="text" aria-labelledby="text-title">
     <SectionHead icon={FileText} eyebrow="Your text" title="Bring your own text" id="text-title"
@@ -32,8 +32,8 @@ export function TextSection({ text, changeText, restore, isBundled, bundledSourc
         </div>
         <textarea id="passage" className="manuscript" rows={9} value={text} onChange={event => changeText(event.target.value)} spellCheck={false} />
         <div className="row">
-          <button type="button" className="btn btn-sm" onClick={restore} disabled={isBundled}><RotateCcw className="i" aria-hidden="true" />Restore the sample passage</button>
-          {isBundled && <span className="muted">Paraphrased from <a href={bundledSource}>Whitney and Levi (2011), Visual crowding</a>.</span>}
+          <button type="button" className="btn btn-sm" onClick={restore} disabled={isBundled}><RotateCcw className="i" aria-hidden="true" />Back to {restoreLabel}</button>
+          {isBundled && <span className="muted">A course reading. Type over it, paste your own, or pick another above the sheet.</span>}
         </div>
       </div>
       <div className="stack">

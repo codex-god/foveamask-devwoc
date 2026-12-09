@@ -1,0 +1,27 @@
+[
+  {
+    "id": "biology",
+    "course": "Intro Biology",
+    "title": "The cell membrane",
+    "text": "Every cell is wrapped in a plasma membrane, a boundary only about seven to ten nanometres thick. The membrane is built from a phospholipid bilayer. Each phospholipid has a hydrophilic head that faces the watery fluid inside or outside the cell, and two hydrophobic fatty-acid tails that point inward, away from water. Because the tails avoid water, the two layers hold together without any chemical bonds between them.\n\nProteins sit in and on this bilayer. Some span the whole membrane and form channels or carriers; others are attached to only one face and act as receptors or anchors. Cholesterol wedged between the phospholipids keeps the membrane from becoming too stiff when it is cold or too fluid when it is warm. Biologists call the whole structure a fluid mosaic, because the lipids and many of the proteins drift sideways within the layer.\n\nThe membrane is selectively permeable. Small nonpolar molecules such as oxygen and carbon dioxide diffuse straight through the bilayer, moving from higher to lower concentration. Ions and larger polar molecules such as glucose need help from transport proteins. Facilitated diffusion still follows the concentration gradient and costs the cell no energy. Active transport moves a substance against its gradient and uses energy, usually from ATP; the sodium-potassium pump, for example, moves three sodium ions out of the cell for every two potassium ions it brings in."
+  },
+  {
+    "id": "history",
+    "course": "World History",
+    "title": "The printing press in Europe",
+    "text": "Around 1450, Johannes Gutenberg, a goldsmith in Mainz, combined several existing technologies into a new system for printing. Metal type cast in a hand mould could be made quickly and used again, an oil-based ink clung to metal better than the water-based inks used for wood blocks, and a screw press adapted from wine and paper making pressed each page evenly. Printing with movable type had been developed centuries earlier in China and Korea, but the small number of letters in the Latin alphabet suited the method especially well.\n\nThe new presses spread fast. By 1500, printing shops were working in more than two hundred European towns, and historians estimate that they had already produced millions of books. Prices fell, and texts that had once been copied by hand in monasteries could now be printed by the hundred.\n\nThe effects reached far beyond books. Identical copies made it easier for scholars to compare and correct one another's work, which helped the growth of science. Printed pamphlets carried Martin Luther's arguments across Germany within weeks after 1517, and reformers and their opponents both used the press to win readers. Governments printed laws and proclamations, and merchants printed price lists and maps. Over the next century more people had reasons to learn to read, and literacy slowly rose in towns across Europe."
+  },
+  {
+    "id": "physics",
+    "course": "Intro Physics",
+    "title": "Forces and Newton's laws",
+    "text": "A force is a push or a pull, and it is measured in newtons. Forces have both a size and a direction, so physicists draw them as arrows. When several forces act on one object, they add up to a single net force. If the forces balance, the net force is zero.\n\nNewton's first law states that an object keeps its velocity unless a net force acts on it. A book resting on a table stays at rest, and a hockey puck sliding on smooth ice keeps moving in a straight line. This resistance to changes in motion is called inertia, and the more mass an object has, the more inertia it has.\n\nNewton's second law tells us how much the motion changes. The acceleration of an object equals the net force on it divided by its mass, which is usually written as F = ma. Pushing a shopping cart with twice the force doubles its acceleration, while loading the cart with twice the mass halves it.\n\nNewton's third law says that forces always come in pairs. When you push on a wall, the wall pushes back on you with a force of equal size in the opposite direction. The two forces act on different objects, so they do not cancel. A rocket works this way: it pushes hot gas backward out of its engine, and the gas pushes the rocket forward."
+  },
+  {
+    "id": "crowding",
+    "course": "How it works",
+    "title": "Visual crowding",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3070834/",
+    "text": "Nearby objects can make a target difficult to identify even when the target is clearly visible on its own. This effect, known as visual crowding, limits object recognition in clutter and influences how efficiently people read and search. Crowding depends on the spacing between the target and its neighbors, and the critical spacing tends to grow as the target moves farther from fixation. The effect is not uniform: the arrangement, similarity and grouping of nearby objects can change how strongly they interfere with recognition."
+  }
+]

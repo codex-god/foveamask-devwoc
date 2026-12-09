@@ -13,7 +13,7 @@ import RecoveryCopy from './recovery-copy.jsx';
 import { OPEN_PDF } from './pdf-import.jsx';
 import { StatusIsland } from './parts/status-island/status-island';
 import { SlackRail } from './parts/awm-ns-tabs-slack-cable/registry/core/tabs-slack-cable/component';
-import passage from './example.json';
+import READINGS from './readings.json';
 import './startup.css';
 
 // One reading measurement. It starts at the first forward move; dwell is the time spent on each line, back the
@@ -24,6 +24,10 @@ const EXPORT_FONT = { sans: 'Verdana, Arial, sans-serif', serif: 'Georgia, serif
 // Where the dial starts: a laptop or desktop screen at 55 cm, a phone held in the hand at 35 cm.
 const START_CM = window.matchMedia('(max-width: 640px)').matches ? 35 : 55;
 const SECTIONS = ['read', 'method', 'text', 'compare', 'sessions', 'credits'];
+// The course reading the page opens on: ?reading=biology|history|physics|crowding, Intro Biology otherwise.
+const byId = id => READINGS.find(r => r.id === id);
+const FIRST = byId(new URLSearchParams(location.search).get('reading')) || READINGS[0];
+const readingFor = value => READINGS.find(r => r.text === value);
 
 function renderLogTabs({ items, value, onValueChange }) {
   return <Part id="awm-ns-tabs-slack-cable"><SlackRail className="log-rail" aria-label="Reading log tools" items={items} value={value} onValueChange={onValueChange} /></Part>;
@@ -85,8 +89,9 @@ function useReveal() {
 }
 
 function App() {
-  const [text, setText] = useState(passage.text);
-  const [origin, setOrigin] = useState({ kind: 'bundled' });
+  const [text, setText] = useState(FIRST.text);
+  const [origin, setOrigin] = useState({ kind: 'reading', id: FIRST.id });
+  const [lastReading, setLastReading] = useState(FIRST.id);
   const [manualDistance, setDistance] = useState(START_CM);
   const [estimate, setEstimate] = useState(null);
   const [cameraKey, resetCamera] = useState(0);
@@ -97,7 +102,7 @@ function App() {
   const [saved, setSaved] = useState(0);
   const distance = estimate ?? manualDistance;
   const lines = useMemo(() => phraseLines(text), [text]);
-  const [session, setSession] = useState(() => fresh(0, phraseLines(passage.text).length));
+  const [session, setSession] = useState(() => fresh(0, phraseLines(FIRST.text).length));
   const result = compute({ text, active: session.active, distance, lines });
   useSectionNav();
   useReveal();
@@ -124,7 +129,22 @@ function App() {
       return { ...s, active, elapsed: now - s.start, furthest: Math.max(s.furthest, active), regressions, arrived: now, dwell, back };
     });
   };
-  const changeText = (value, from = { kind: 'typed' }) => { setText(value); setOrigin(value === passage.text ? { kind: 'bundled' } : from); setSession(fresh(0, phraseLines(value).length)); setLogDistance(null); };
+  const changeText = (value, from = { kind: 'typed' }) => {
+    const known = readingFor(value);
+    setText(value);
+    setOrigin(known ? { kind: 'reading', id: known.id } : from);
+    if (known) setLastReading(known.id);
+    setSession(fresh(0, phraseLines(value).length));
+    setLogDistance(null);
+  };
+  const pickReading = id => {
+    const r = byId(id);
+    if (!r) return;
+    changeText(r.text, { kind: 'reading', id });
+    const url = new URL(location.href);
+    url.searchParams.set('reading', id);
+    history.replaceState(null, '', url);
+  };
   const changeDistance = value => { setDistance(Math.max(30, Math.min(100, Math.round(value)))); setSession(s => fresh(s.active, lines.length)); setLogDistance(null); };
   const restoreDistance = value => { changeDistance(value); setEstimate(null); resetCamera(key => key + 1); };
   const restart = () => { setSession(fresh(0, lines.length)); setLogDistance(null); };
@@ -171,8 +191,10 @@ function App() {
   if (tasks.pdf) island.push(tasks.pdf);
   island.sort((a, b) => a.at - b.at);
 
-  const title = origin.kind === 'pdf' ? origin.name.replace(/\.pdf$/i, '') : origin.kind === 'typed' ? 'Your text' : 'Visual crowding';
-  const source = origin.kind === 'bundled' ? <>after <a href={passage.source}>Whitney and Levi, 2011</a>, paraphrased</> : origin.kind === 'pdf' ? 'from your PDF, read on this device' : 'typed or pasted';
+  const reading = origin.kind === 'reading' ? byId(origin.id) : null;
+  const title = origin.kind === 'pdf' ? origin.name.replace(/\.pdf$/i, '') : reading ? reading.title : 'Your text';
+  const source = reading ? (reading.source ? <>after <a href={reading.source}>Whitney and Levi, 2011</a>, paraphrased</> : 'a sample reading written for FoveaMask') : origin.kind === 'pdf' ? 'from your PDF, read on this device' : 'typed or pasted';
+  const pageLabel = reading ? reading.course : origin.kind === 'pdf' ? 'Your PDF' : 'Your text';
 
   const slot = id => document.getElementById(id);
   const statusSlot = slot('status-slot'), anatomySlot = slot('anatomy'), angleSlot = slot('angle-slot'), toolsSlot = slot('reading-tools');
@@ -182,7 +204,7 @@ function App() {
 
   return <>
     <section className="workspace" id="read" aria-label="Reader">
-      <ReadingSheet text={text} pageLabel={origin.kind === 'pdf' ? 'Your PDF' : origin.kind === 'typed' ? 'Your text' : 'How it works'} lines={lines} result={result} typeface={typeface} setTypeface={setTypeface} title={title} source={source} move={move} restart={restart} canRestart={session.active !== 0 || session.start !== null} session={session} distance={distance} />
+      <ReadingSheet text={text} pageLabel={pageLabel} readings={READINGS} readingId={reading?.id ?? ''} pickReading={pickReading} lines={lines} result={result} typeface={typeface} setTypeface={setTypeface} title={title} source={source} move={move} restart={restart} canRestart={session.active !== 0 || session.start !== null} session={session} distance={distance} />
       <DistanceCard start={START_CM} distance={distance} estimate={estimate} changeDistance={changeDistance}
         camera={<FaceControls key={cameraKey} distance={manualDistance} setEstimate={setEstimate} move={move} lockDistance={() => restoreDistance(distance)} onStatus={onCamera} />} />
       <SpacingCard distance={distance} result={result} />
@@ -199,7 +221,7 @@ function App() {
     {liveFocus && lines.length > 0 && createPortal(<>now line {result.active + 1} of {lines.length}</>, liveFocus)}
     {anatomySlot && createPortal(<Anatomy lines={lines} result={result} typeface={typeface} distance={distance} />, anatomySlot)}
     {toolsSlot && createPortal(<>
-      <TextSection text={text} changeText={value => changeText(value)} restore={() => changeText(passage.text, { kind: 'bundled' })} isBundled={text === passage.text} bundledSource={passage.source}
+      <TextSection text={text} changeText={value => changeText(value)} restore={() => pickReading(lastReading)} isBundled={!!reading} restoreLabel={byId(lastReading).course}
         lines={lines} result={result} exportSheet={exportSheet} onTask={onTask}
         onImport={(value, name) => { changeText(value, { kind: 'pdf', name }); requestAnimationFrame(() => { document.getElementById('read')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); document.getElementById('result')?.focus({ preventScroll: true }); }); }} />
       <CompareSection lines={lines} result={result} family={family} />
